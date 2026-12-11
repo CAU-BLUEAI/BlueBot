@@ -1,0 +1,316 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "formatVersion": 4,
+      "createdAt": 1796731458251,
+      "cwd": "E:\\AI\\Coding\\Projects\\BlueBot\\runtime\\projects\\project-de056e77",
+      "isSeeded": false,
+      "inheritedEventCount": 0
+    },
+    "rows": {
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 286,
+        "val": {
+          "openTurnStartSeq": null,
+          "lastStepStartSeq": 283,
+          "lastStepBoundary": {
+            "kind": "end",
+            "seq": 285
+          },
+          "lastTurn": 1
+        }
+      },
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 286,
+        "val": "danger-full-access"
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 286,
+        "val": {
+          "policy": "never",
+          "turnOpen": false
+        }
+      },
+      "tokenMeasurement": {
+        "ver": 2,
+        "seq": 286,
+        "val": {
+          "headerSeq": 12,
+          "stepStart": null,
+          "anchor": {
+            "headerSeq": 12,
+            "assistantTokens": 286,
+            "usage": {
+              "inputTokens": 455,
+              "outputTokens": 424,
+              "totalTokens": 46703,
+              "cacheReadTokens": 45824
+            }
+          },
+          "invalidSeq": null
+        }
+      },
+      "subagentModelSelectionPolicy": {
+        "ver": 1,
+        "seq": 286,
+        "val": null
+      },
+      "sessionStats": {
+        "ver": 1,
+        "seq": 286,
+        "val": {
+          "turns": 1,
+          "steps": 32,
+          "llmMs": 103124,
+          "toolMs": 27591,
+          "ttftMs": 40841,
+          "ttftSteps": 32,
+          "decodeMs": 62283,
+          "decodeTokens": 12379,
+          "lastTurn": 1,
+          "openStep": null,
+          "pendingCalls": {}
+        }
+      },
+      "turnOutline": {
+        "ver": 2,
+        "seq": 286,
+        "val": {
+          "turns": [
+            {
+              "turn": 1,
+              "seq": 4,
+              "prompt": "[BlueBot 会话上下文] - 会话类型：企微群聊 - 当前会话目标 ID（定时提醒或主动推送…",
+              "response": "已完成 ✅ 本群已设为「支线-巨石迷阵」的主通知群。 **操作与结果** | 项 | 值 | |---|---| | 项目 | 支线-巨石迷阵（`project-de056e77`） | | 主通知群 | `wr-ASgDwAABiA35…"
+            }
+          ],
+          "draft": ""
+        }
+      },
+      "userQuestions": {
+        "ver": 2,
+        "seq": 286,
+        "val": {
+          "inheritedEventCount": 0,
+          "timed": false,
+          "questions": {
+            "active": [],
+            "settled": []
+          }
+        }
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 286,
+        "val": {
+          "totals": {
+            "uncachedInputTokens": 64290,
+            "outputTokens": 12379,
+            "cacheReadTokens": 988544,
+            "cacheWriteTokens": 0
+          },
+          "last": {
+            "turn": 1,
+            "step": 32,
+            "buckets": {
+              "uncachedInputTokens": 455,
+              "outputTokens": 424,
+              "cacheReadTokens": 45824,
+              "cacheWriteTokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 286,
+        "val": {
+          "surfaceTokens": 44902,
+          "contextWindow": 1048576,
+          "pressureTokens": 46279,
+          "sampledSurfaceTokens": 44616
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 286,
+        "val": "将本群设为巨石迷阵主通知群"
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 286,
+        "val": {}
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 286,
+        "val": "ptc"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 286,
+        "val": {
+          "current": null,
+          "seenGoalIds": [],
+          "failure": null
+        }
+      },
+      "modelSelection": {
+        "ver": 3,
+        "seq": 286,
+        "val": {
+          "lastUsed": {
+            "provider": "helinming",
+            "model": "deepseek-v4.1-flash",
+            "reasoningEffort": "medium"
+          },
+          "pending": null
+        }
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 286,
+        "val": "E:\\AI\\Coding\\Projects\\BlueBot\\runtime\\projects\\project-de056e77"
+      },
+      "contextBreakdown": {
+        "ver": 6,
+        "seq": 286,
+        "val": {
+          "systems": [
+            {
+              "seq": 7,
+              "tokens": 14161
+            }
+          ],
+          "surfaceTokens": 44902,
+          "breakdown": {
+            "systemTokens": 14161,
+            "toolsTokens": 628,
+            "messageTokens": 30741
+          }
+        }
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 286,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "[BlueBot 会话上下文]\n- 会话类型：企微群聊\n- 当前会话目标 ID（定时提醒或主动推送本会话时传入 bluebot_wecom_send.chat_id）：wr-ASgDwAABiA35ipfG-xE45iLiTtdhw\n- 所属独立工作区：项目「支线-巨石迷阵」（project_id: project-de056e77，主通知群：wr-ASgDwAABiA35ipfG-xE45iLiTtdhw）\n\n[用户本轮消息]\n[wo-ASgDwAAlp3K4ihwvlQyXMXGkfcHXQ] 将本群设为巨石迷阵的主通知群"
+          },
+          "count": 1,
+          "lastSeq": 8
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 286,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 286,
+        "val": {
+          "preset": "danger-full-access",
+          "sandbox": "danger-full-access",
+          "approval": "never",
+          "seeded": false
+        }
+      },
+      "subagentCatalog": {
+        "ver": 6,
+        "seq": 286,
+        "val": {
+          "inheritedEventCount": 0
+        }
+      },
+      "subagentTiming": {
+        "ver": 3,
+        "seq": 286,
+        "val": {
+          "descriptorSeen": false,
+          "settledMs": 0
+        }
+      },
+      "subagent": {
+        "ver": 2,
+        "seq": 286,
+        "val": {}
+      },
+      "agentTeam": {
+        "ver": 7,
+        "seq": 286,
+        "val": {
+          "inheritedEventCount": 0,
+          "id": "bb-g-wr-ASgDwAABiA35ipfG-xE45iLiTtdhw-2",
+          "tasks": [],
+          "nextTaskNumber": 1
+        }
+      },
+      "timeContext": {
+        "ver": 3,
+        "seq": 286,
+        "val": {
+          "lastMessageTime": 1796731589952,
+          "lastInjectionTime": 1796731458414,
+          "lastTurnInjectionTime": null,
+          "browserTurn": 1,
+          "browserTimeZones": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 286,
+        "val": null
+      },
+      "plan": {
+        "ver": 4,
+        "seq": 286,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "activeAtLastHeader": false,
+          "entered": false
+        }
+      },
+      "harnessDevLegacyPrompt": {
+        "ver": 1,
+        "seq": 286,
+        "val": {
+          "source": null,
+          "web": null
+        }
+      },
+      "conversationContinuation": {
+        "ver": 4,
+        "seq": 286,
+        "val": {
+          "admitted": false,
+          "failedAttempt": false,
+          "ending": null
+        }
+      },
+      "sessionListMetadata": {
+        "ver": 1,
+        "seq": 286,
+        "val": {
+          "blank": false,
+          "lastPromptAt": 1796731458413
+        }
+      },
+      "imageLimits": {
+        "ver": 1,
+        "seq": 286,
+        "val": null
+      }
+    }
+  }
+}

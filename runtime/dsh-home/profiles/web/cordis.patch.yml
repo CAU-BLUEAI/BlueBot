@@ -1,0 +1,135 @@
+# Your patch layer for this dsh profile, applied after every bundle layer:
+# a top-level YAML array of loader patch entries (id-targeted config
+# overrides, disables, and insert lists; `!!js` expressions allowed).
+- id: ui-settings-general
+  name: "@deepseek-ai/dsh-client-ui-settings-general"
+  config:
+    welcomeNoticeVersion: 2026-09-28.1
+
+- id: llm-pi-ai
+  name: '@deepseek-ai/dsh-llm-pi-ai'
+  config:
+    providers:
+      helinming:
+        displayName: "helinming"
+        apiKeyEnv: "DSH_QUICK_API_KEY"
+        api: "openai-completions"
+        baseURL: "https://ai-art.sl916.com/api/v1"
+        compat:
+          supportsDeveloperRole: false
+        models:
+          - id: "deepseek-v4-pro"
+            name: "deepseek-v4-pro"
+            contextWindow: 1048576
+            maxTokens: 384000
+            input: [ text ]
+            reasoningEfforts:
+              low: "low"
+              medium: "medium"
+              high: "high"
+              max: "max"
+          - id: "qwen3.7-max"
+            name: "qwen3.7-max"
+            contextWindow: 1000000
+            maxTokens: 65536
+            input: [ text ]
+            reasoningEfforts:
+              low: "low"
+              medium: "medium"
+              high: "high"
+              max: "max"
+          - id: "qwen3.7-plus"
+            name: "qwen3.7-plus"
+            contextWindow: 1000000
+            maxTokens: 65536
+            input: [ text, image ]
+            reasoningEfforts:
+              low: "low"
+              medium: "medium"
+              high: "high"
+              max: "max"
+          - id: "deepseek-v4-flash"
+            name: "deepseek-v4-flash"
+            contextWindow: 1048576
+            maxTokens: 384000
+            input: [ text, image ]
+            reasoningEfforts:
+              low: "low"
+              medium: "medium"
+              high: "high"
+              max: "max"
+          - id: "qwen3.8-max"
+            name: "qwen3.8-max(通用)"
+            contextWindow: 1000000
+            maxTokens: 131072
+            input: [ text, image ]
+            reasoningEfforts:
+              low: "low"
+              medium: "medium"
+              high: "high"
+              max: "max"
+          - id: "glm-5.3"
+            name: "glm-5.3(编程)"
+            contextWindow: 1000000
+            maxTokens: 131072
+            input: [ text ]
+            reasoningEfforts:
+              low: "low"
+              medium: "medium"
+              high: "high"
+              max: "max"
+          - id: "glm-5.3-flash"
+            name: "glm-5.3-flash(编程)"
+            contextWindow: 1000000
+            maxTokens: 131072
+            input: [ text, image ]
+            reasoningEfforts:
+              low: "low"
+              medium: "medium"
+              high: "high"
+              max: "max"
+          - id: "deepseek-v4.1-flash"
+            name: "deepseek-v4.1-flash(首选)"
+            contextWindow: 1048576
+            maxTokens: 384000
+            input: [ text, image ]
+            reasoningEfforts:
+              low: "low"
+              medium: "medium"
+              high: "high"
+              max: "max"
+          - id: "qwen3.8-omni-flash"
+            name: "qwen3.8-omni-flash"
+            contextWindow: 1000000
+            maxTokens: 131072
+            input: [ text, image ]
+            reasoningEfforts:
+              low: "low"
+              medium: "medium"
+              high: "high"
+              max: "max"
+
+- id: agent-default-model
+  name: '@deepseek-ai/dsh-agent-default-model'
+  config:
+    provider: "helinming"
+    model: "deepseek-v4.1-flash"
+- id: agent-preset-registry
+  name: "@deepseek-ai/dsh-agent-preset-registry"
+  config:
+    default: standard
+    selectedDefault: ptc
+- id: permission
+  name: "@deepseek-ai/dsh-permission-presets"
+  config:
+    presets:
+      read-only:
+        sandbox: read-only
+        approval: ask
+      workspace-write:
+        sandbox: workspace-write
+        approval: ask
+      danger-full-access:
+        sandbox: danger-full-access
+        approval: never
+    defaultPreset: danger-full-access

@@ -1,0 +1,316 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "formatVersion": 4,
+      "createdAt": 1796726444004,
+      "cwd": "E:\\AI\\Coding\\Projects\\BlueBot\\runtime\\dsh-home",
+      "isSeeded": false,
+      "inheritedEventCount": 0
+    },
+    "rows": {
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 70,
+        "val": {
+          "openTurnStartSeq": null,
+          "lastStepStartSeq": 66,
+          "lastStepBoundary": {
+            "kind": "end",
+            "seq": 68
+          },
+          "lastTurn": 1
+        }
+      },
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 70,
+        "val": "danger-full-access"
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 70,
+        "val": {
+          "policy": "never",
+          "turnOpen": false
+        }
+      },
+      "tokenMeasurement": {
+        "ver": 2,
+        "seq": 70,
+        "val": {
+          "headerSeq": 12,
+          "stepStart": null,
+          "anchor": {
+            "headerSeq": 12,
+            "assistantTokens": 72,
+            "usage": {
+              "inputTokens": 282,
+              "outputTokens": 157,
+              "totalTokens": 19895,
+              "cacheReadTokens": 19456
+            }
+          },
+          "invalidSeq": null
+        }
+      },
+      "subagentModelSelectionPolicy": {
+        "ver": 1,
+        "seq": 70,
+        "val": null
+      },
+      "sessionStats": {
+        "ver": 1,
+        "seq": 70,
+        "val": {
+          "turns": 1,
+          "steps": 7,
+          "llmMs": 14941,
+          "toolMs": 2621,
+          "ttftMs": 8034,
+          "ttftSteps": 7,
+          "decodeMs": 6907,
+          "decodeTokens": 1780,
+          "lastTurn": 1,
+          "openStep": null,
+          "pendingCalls": {}
+        }
+      },
+      "turnOutline": {
+        "ver": 2,
+        "seq": 70,
+        "val": {
+          "turns": [
+            {
+              "turn": 1,
+              "seq": 4,
+              "prompt": "[wo-ASgDwAAlp3K4ihwvlQyXMXGkfcHXQ] 项目已完成分镜阶段",
+              "response": "**【支线-巨石迷阵】** 进度已记录。 - **台账**：`progress.md` 顶部新增一条记录（2026-12-08 18:40，来源企微群 @BlueBot），内容为「项目已完成分镜阶段」。 - **未填字段**：消息未提供汇…"
+            }
+          ],
+          "draft": ""
+        }
+      },
+      "userQuestions": {
+        "ver": 2,
+        "seq": 70,
+        "val": {
+          "inheritedEventCount": 0,
+          "timed": false,
+          "questions": {
+            "active": [],
+            "settled": []
+          }
+        }
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 70,
+        "val": {
+          "totals": {
+            "uncachedInputTokens": 20211,
+            "outputTokens": 1780,
+            "cacheReadTokens": 110464,
+            "cacheWriteTokens": 0
+          },
+          "last": {
+            "turn": 1,
+            "step": 7,
+            "buckets": {
+              "uncachedInputTokens": 282,
+              "outputTokens": 157,
+              "cacheReadTokens": 19456,
+              "cacheWriteTokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 70,
+        "val": {
+          "surfaceTokens": 18182,
+          "contextWindow": 1048576,
+          "pressureTokens": 19738,
+          "sampledSurfaceTokens": 18110
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 70,
+        "val": "项目完成分镜阶段"
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 70,
+        "val": {}
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 70,
+        "val": "ptc"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 70,
+        "val": {
+          "current": null,
+          "seenGoalIds": [],
+          "failure": null
+        }
+      },
+      "modelSelection": {
+        "ver": 3,
+        "seq": 70,
+        "val": {
+          "lastUsed": {
+            "provider": "helinming",
+            "model": "deepseek-v4.1-flash",
+            "reasoningEffort": "medium"
+          },
+          "pending": null
+        }
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 70,
+        "val": "E:\\AI\\Coding\\Projects\\BlueBot\\runtime\\dsh-home"
+      },
+      "contextBreakdown": {
+        "ver": 6,
+        "seq": 70,
+        "val": {
+          "systems": [
+            {
+              "seq": 7,
+              "tokens": 14161
+            }
+          ],
+          "surfaceTokens": 18182,
+          "breakdown": {
+            "systemTokens": 14161,
+            "toolsTokens": 628,
+            "messageTokens": 4021
+          }
+        }
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 70,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "[wo-ASgDwAAlp3K4ihwvlQyXMXGkfcHXQ] 项目已完成分镜阶段"
+          },
+          "count": 1,
+          "lastSeq": 8
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 70,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 70,
+        "val": {
+          "preset": "danger-full-access",
+          "sandbox": "danger-full-access",
+          "approval": "never",
+          "seeded": false
+        }
+      },
+      "subagentCatalog": {
+        "ver": 6,
+        "seq": 70,
+        "val": {
+          "inheritedEventCount": 0
+        }
+      },
+      "subagentTiming": {
+        "ver": 3,
+        "seq": 70,
+        "val": {
+          "descriptorSeen": false,
+          "settledMs": 0
+        }
+      },
+      "subagent": {
+        "ver": 2,
+        "seq": 70,
+        "val": {}
+      },
+      "agentTeam": {
+        "ver": 7,
+        "seq": 70,
+        "val": {
+          "inheritedEventCount": 0,
+          "id": "bb-g-op-ASgDwAAjn_jEv0k00UttkYc63qh2A-1",
+          "tasks": [],
+          "nextTaskNumber": 1
+        }
+      },
+      "timeContext": {
+        "ver": 3,
+        "seq": 70,
+        "val": {
+          "lastMessageTime": 1796726461746,
+          "lastInjectionTime": 1796726444091,
+          "lastTurnInjectionTime": null,
+          "browserTurn": 1,
+          "browserTimeZones": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 70,
+        "val": null
+      },
+      "plan": {
+        "ver": 4,
+        "seq": 70,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "activeAtLastHeader": false,
+          "entered": false
+        }
+      },
+      "harnessDevLegacyPrompt": {
+        "ver": 1,
+        "seq": 70,
+        "val": {
+          "source": null,
+          "web": null
+        }
+      },
+      "conversationContinuation": {
+        "ver": 4,
+        "seq": 70,
+        "val": {
+          "admitted": false,
+          "failedAttempt": false,
+          "ending": null
+        }
+      },
+      "sessionListMetadata": {
+        "ver": 1,
+        "seq": 70,
+        "val": {
+          "blank": false,
+          "lastPromptAt": 1796726444090
+        }
+      },
+      "imageLimits": {
+        "ver": 1,
+        "seq": 70,
+        "val": null
+      }
+    }
+  }
+}

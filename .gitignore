@@ -1,12 +1,19 @@
 # 密钥与本地配置
-.env
+# .env 按用户 2026-12-11 要求入库；DSH 凭据库与本地覆盖文件仍留在库外
 *.local
+runtime/dsh-home/.credentials.yaml
 
-# 运行时数据：DSH_HOME、会话工作区、SQLite、日志
-# 运行态与本地缓存
+# 运行时数据：日志、备份、临时运行产物
+runtime/logs/
+runtime/backups/
+runtime/codex-runs/
+runtime/workspaces/
+*.db-wal
+*.db-shm
+
+# 依赖与缓存
 node_modules/
 .npm-cache/
-runtime/
 
 # Python
 .venv/

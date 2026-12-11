@@ -1,0 +1,316 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "formatVersion": 4,
+      "createdAt": 1796726678183,
+      "cwd": "E:\\AI\\Coding\\Projects\\BlueBot\\runtime\\dsh-home",
+      "isSeeded": false,
+      "inheritedEventCount": 0
+    },
+    "rows": {
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 60,
+        "val": {
+          "openTurnStartSeq": null,
+          "lastStepStartSeq": 56,
+          "lastStepBoundary": {
+            "kind": "end",
+            "seq": 58
+          },
+          "lastTurn": 1
+        }
+      },
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 60,
+        "val": "danger-full-access"
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 60,
+        "val": {
+          "policy": "never",
+          "turnOpen": false
+        }
+      },
+      "tokenMeasurement": {
+        "ver": 2,
+        "seq": 60,
+        "val": {
+          "headerSeq": 12,
+          "stepStart": null,
+          "anchor": {
+            "headerSeq": 12,
+            "assistantTokens": 351,
+            "usage": {
+              "inputTokens": 16644,
+              "outputTokens": 489,
+              "totalTokens": 36205,
+              "cacheReadTokens": 19072
+            }
+          },
+          "invalidSeq": null
+        }
+      },
+      "subagentModelSelectionPolicy": {
+        "ver": 1,
+        "seq": 60,
+        "val": null
+      },
+      "sessionStats": {
+        "ver": 1,
+        "seq": 60,
+        "val": {
+          "turns": 1,
+          "steps": 5,
+          "llmMs": 13777,
+          "toolMs": 6053,
+          "ttftMs": 6505,
+          "ttftSteps": 5,
+          "decodeMs": 7272,
+          "decodeTokens": 1373,
+          "lastTurn": 1,
+          "openStep": null,
+          "pendingCalls": {}
+        }
+      },
+      "turnOutline": {
+        "ver": 2,
+        "seq": 60,
+        "val": {
+          "turns": [
+            {
+              "turn": 1,
+              "seq": 4,
+              "prompt": "巨石迷阵的进度如何",
+              "response": "我已查过「支线-巨石迷阵」（`project-de056e77`）的进度、资料、反馈三个台账和待办库，现状如下： 【支线-巨石迷阵】当前台账 - **进度：1 条** - 2026-12-08 18:40（本次刚记录，来源：企微群 @Bl…"
+            }
+          ],
+          "draft": ""
+        }
+      },
+      "userQuestions": {
+        "ver": 2,
+        "seq": 60,
+        "val": {
+          "inheritedEventCount": 0,
+          "timed": false,
+          "questions": {
+            "active": [],
+            "settled": []
+          }
+        }
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 60,
+        "val": {
+          "totals": {
+            "uncachedInputTokens": 36438,
+            "outputTokens": 1373,
+            "cacheReadTokens": 72192,
+            "cacheWriteTokens": 0
+          },
+          "last": {
+            "turn": 1,
+            "step": 5,
+            "buckets": {
+              "uncachedInputTokens": 16644,
+              "outputTokens": 489,
+              "cacheReadTokens": 19072,
+              "cacheWriteTokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 60,
+        "val": {
+          "surfaceTokens": 30342,
+          "contextWindow": 1048576,
+          "pressureTokens": 35716,
+          "sampledSurfaceTokens": 29991
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 60,
+        "val": "巨石迷阵进度询问"
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 60,
+        "val": {}
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 60,
+        "val": "ptc"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 60,
+        "val": {
+          "current": null,
+          "seenGoalIds": [],
+          "failure": null
+        }
+      },
+      "modelSelection": {
+        "ver": 3,
+        "seq": 60,
+        "val": {
+          "lastUsed": {
+            "provider": "helinming",
+            "model": "deepseek-v4.1-flash",
+            "reasoningEffort": "medium"
+          },
+          "pending": null
+        }
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 60,
+        "val": "E:\\AI\\Coding\\Projects\\BlueBot\\runtime\\dsh-home"
+      },
+      "contextBreakdown": {
+        "ver": 6,
+        "seq": 60,
+        "val": {
+          "systems": [
+            {
+              "seq": 7,
+              "tokens": 14161
+            }
+          ],
+          "surfaceTokens": 30342,
+          "breakdown": {
+            "systemTokens": 14161,
+            "toolsTokens": 628,
+            "messageTokens": 16181
+          }
+        }
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 60,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "巨石迷阵的进度如何"
+          },
+          "count": 1,
+          "lastSeq": 8
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 60,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 60,
+        "val": {
+          "preset": "danger-full-access",
+          "sandbox": "danger-full-access",
+          "approval": "never",
+          "seeded": true
+        }
+      },
+      "subagentCatalog": {
+        "ver": 6,
+        "seq": 60,
+        "val": {
+          "inheritedEventCount": 0
+        }
+      },
+      "subagentTiming": {
+        "ver": 3,
+        "seq": 60,
+        "val": {
+          "descriptorSeen": false,
+          "settledMs": 0
+        }
+      },
+      "subagent": {
+        "ver": 2,
+        "seq": 60,
+        "val": {}
+      },
+      "agentTeam": {
+        "ver": 7,
+        "seq": 60,
+        "val": {
+          "inheritedEventCount": 0,
+          "id": "bb-u-wo-ASgDwAAlp3K4ihwvlQyXMXGkfcHXQ-2",
+          "tasks": [],
+          "nextTaskNumber": 1
+        }
+      },
+      "timeContext": {
+        "ver": 3,
+        "seq": 60,
+        "val": {
+          "lastMessageTime": 1796726698148,
+          "lastInjectionTime": 1796726678248,
+          "lastTurnInjectionTime": null,
+          "browserTurn": 1,
+          "browserTimeZones": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 60,
+        "val": null
+      },
+      "plan": {
+        "ver": 4,
+        "seq": 60,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "activeAtLastHeader": false,
+          "entered": false
+        }
+      },
+      "harnessDevLegacyPrompt": {
+        "ver": 1,
+        "seq": 60,
+        "val": {
+          "source": null,
+          "web": null
+        }
+      },
+      "conversationContinuation": {
+        "ver": 4,
+        "seq": 60,
+        "val": {
+          "admitted": false,
+          "failedAttempt": false,
+          "ending": null
+        }
+      },
+      "sessionListMetadata": {
+        "ver": 1,
+        "seq": 60,
+        "val": {
+          "blank": false,
+          "lastPromptAt": 1796726678247
+        }
+      },
+      "imageLimits": {
+        "ver": 1,
+        "seq": 60,
+        "val": null
+      }
+    }
+  }
+}

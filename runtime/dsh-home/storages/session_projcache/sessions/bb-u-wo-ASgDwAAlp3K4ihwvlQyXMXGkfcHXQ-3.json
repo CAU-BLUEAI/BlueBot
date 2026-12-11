@@ -1,0 +1,352 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "formatVersion": 4,
+      "createdAt": 1796730609731,
+      "cwd": "E:\\AI\\Coding\\Projects\\BlueBot\\runtime\\workspaces\\public",
+      "isSeeded": false,
+      "inheritedEventCount": 0
+    },
+    "rows": {
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 166,
+        "val": {
+          "openTurnStartSeq": null,
+          "lastStepStartSeq": 148,
+          "lastStepBoundary": {
+            "kind": "end",
+            "seq": 150
+          },
+          "lastTurn": 7
+        }
+      },
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 166,
+        "val": "danger-full-access"
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 166,
+        "val": {
+          "policy": "never",
+          "turnOpen": false
+        }
+      },
+      "tokenMeasurement": {
+        "ver": 2,
+        "seq": 166,
+        "val": {
+          "headerSeq": 12,
+          "stepStart": null,
+          "anchor": {
+            "headerSeq": 12,
+            "assistantTokens": 189,
+            "usage": {
+              "inputTokens": 400,
+              "outputTokens": 433,
+              "totalTokens": 24769,
+              "cacheReadTokens": 23936
+            }
+          },
+          "invalidSeq": null
+        }
+      },
+      "subagentModelSelectionPolicy": {
+        "ver": 1,
+        "seq": 166,
+        "val": null
+      },
+      "sessionStats": {
+        "ver": 1,
+        "seq": 166,
+        "val": {
+          "turns": 4,
+          "steps": 16,
+          "llmMs": 46789,
+          "toolMs": 7449,
+          "ttftMs": 16156,
+          "ttftSteps": 16,
+          "decodeMs": 30633,
+          "decodeTokens": 5765,
+          "lastTurn": 4,
+          "openStep": null,
+          "pendingCalls": {}
+        }
+      },
+      "turnOutline": {
+        "ver": 2,
+        "seq": 166,
+        "val": {
+          "turns": [
+            {
+              "turn": 1,
+              "seq": 4,
+              "prompt": "[BlueBot 会话上下文] - 会话类型：企微私聊 - 当前会话目标 ID（定时提醒或主动推送…",
+              "response": "【支线-巨石迷阵】已发送。 **发送情况** - 目标群：巨石迷阵项目主通知群（项目已绑定，`notify_enabled: true`） - 状态：发送成功，未触发限速，发送时间为 2026-12-08 19:50 - @ 情况：**未…"
+            },
+            {
+              "turn": 2,
+              "seq": 65,
+              "prompt": "[BlueBot 会话上下文] - 会话类型：企微私聊 - 当前会话目标 ID（定时提醒或主动推送…",
+              "response": "【支线-巨石迷阵】已重新发布，并已发送成功。 **发送情况** - 目标群：巨石迷阵项目主通知群 - 结果：发送成功，未触发限速，时间为 2026-12-08 19:52 - @ 情况：仍未 @ 到任何成员，因为项目成员名单为空。要 @…"
+            },
+            {
+              "turn": 3,
+              "seq": 103,
+              "prompt": "再次通知大家，不要下楼开会了。",
+              "response": "【支线-巨石迷阵】会议取消通知已发出。 **发送情况** - 目标群：巨石迷阵项目主通知群 - 结果：发送成功，未触发限速，时间 2026-12-08 19:54 - 覆盖关系：覆盖了 19:52 那条通知中的“下楼开会”安排，并在正文里…"
+            },
+            {
+              "turn": 4,
+              "seq": 128,
+              "prompt": "在巨石迷阵的群里通知大家，明天上午要准备对齐项目进度，让大家准备好资料",
+              "response": "【支线-巨石迷阵】明天上午进度对齐通知已发出。 **发送情况** - 目标群：巨石迷阵项目主通知群 - 结果：发送成功，未触发限速，时间为 2026-12-08 20:07 - @ 情况：仍未 @ 任何成员（项目成员名单为空） **已发内…"
+            },
+            {
+              "turn": 5,
+              "seq": 155,
+              "prompt": "",
+              "response": ""
+            },
+            {
+              "turn": 6,
+              "seq": 159,
+              "prompt": "",
+              "response": ""
+            },
+            {
+              "turn": 7,
+              "seq": 163,
+              "prompt": "",
+              "response": ""
+            }
+          ],
+          "draft": ""
+        }
+      },
+      "userQuestions": {
+        "ver": 2,
+        "seq": 166,
+        "val": {
+          "inheritedEventCount": 0,
+          "timed": false,
+          "questions": {
+            "active": [],
+            "settled": []
+          }
+        }
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 166,
+        "val": {
+          "totals": {
+            "uncachedInputTokens": 28648,
+            "outputTokens": 5765,
+            "cacheReadTokens": 313344,
+            "cacheWriteTokens": 0
+          },
+          "last": {
+            "turn": 4,
+            "step": 3,
+            "buckets": {
+              "uncachedInputTokens": 400,
+              "outputTokens": 433,
+              "cacheReadTokens": 23936,
+              "cacheWriteTokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 166,
+        "val": {
+          "surfaceTokens": 21354,
+          "contextWindow": 1048576,
+          "pressureTokens": 24336,
+          "sampledSurfaceTokens": 21165
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 166,
+        "val": "通知巨石迷阵群开会"
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 166,
+        "val": {}
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 166,
+        "val": "ptc"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 166,
+        "val": {
+          "current": null,
+          "seenGoalIds": [],
+          "failure": null
+        }
+      },
+      "modelSelection": {
+        "ver": 3,
+        "seq": 166,
+        "val": {
+          "lastUsed": {
+            "provider": "helinming",
+            "model": "deepseek-v4.1-flash",
+            "reasoningEffort": "medium"
+          },
+          "pending": null
+        }
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 166,
+        "val": "E:\\AI\\Coding\\Projects\\BlueBot\\runtime\\workspaces\\public"
+      },
+      "contextBreakdown": {
+        "ver": 6,
+        "seq": 166,
+        "val": {
+          "systems": [
+            {
+              "seq": 7,
+              "tokens": 14161
+            }
+          ],
+          "surfaceTokens": 21354,
+          "breakdown": {
+            "systemTokens": 14161,
+            "toolsTokens": 628,
+            "messageTokens": 7193
+          }
+        }
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 166,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "[BlueBot 会话上下文]\n- 会话类型：企微私聊\n- 当前会话目标 ID（定时提醒或主动推送本会话时传入 bluebot_wecom_send.chat_id）：wo-ASgDwAAlp3K4ihwvlQyXMXGkfcHXQ\n- 所属工作区：BlueBot 公共区（未限定单一项目；涉及具体项目或历史记忆时请按需调用 project-context-align Skill 与 bluebot_project_list / bluebot_project_resolve）\n\n[用户本轮消息]\n你现在去巨石迷阵的主通知群里通知大家开会"
+          },
+          "count": 4,
+          "lastSeq": 131
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 166,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 166,
+        "val": {
+          "preset": "danger-full-access",
+          "sandbox": "danger-full-access",
+          "approval": "never",
+          "seeded": true
+        }
+      },
+      "subagentCatalog": {
+        "ver": 6,
+        "seq": 166,
+        "val": {
+          "inheritedEventCount": 0
+        }
+      },
+      "subagentTiming": {
+        "ver": 3,
+        "seq": 166,
+        "val": {
+          "descriptorSeen": false,
+          "settledMs": 0
+        }
+      },
+      "subagent": {
+        "ver": 2,
+        "seq": 166,
+        "val": {}
+      },
+      "agentTeam": {
+        "ver": 7,
+        "seq": 166,
+        "val": {
+          "inheritedEventCount": 0,
+          "id": "bb-u-wo-ASgDwAAlp3K4ihwvlQyXMXGkfcHXQ-3",
+          "tasks": [],
+          "nextTaskNumber": 1
+        }
+      },
+      "timeContext": {
+        "ver": 3,
+        "seq": 166,
+        "val": {
+          "lastMessageTime": 1796731637224,
+          "lastInjectionTime": 1796731625246,
+          "lastTurnInjectionTime": null,
+          "browserTurn": 7,
+          "browserTimeZones": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 166,
+        "val": null
+      },
+      "plan": {
+        "ver": 4,
+        "seq": 166,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "activeAtLastHeader": false,
+          "entered": false
+        }
+      },
+      "harnessDevLegacyPrompt": {
+        "ver": 1,
+        "seq": 166,
+        "val": {
+          "source": null,
+          "web": null
+        }
+      },
+      "conversationContinuation": {
+        "ver": 4,
+        "seq": 166,
+        "val": {
+          "admitted": false,
+          "failedAttempt": false,
+          "ending": null
+        }
+      },
+      "sessionListMetadata": {
+        "ver": 1,
+        "seq": 166,
+        "val": {
+          "blank": false,
+          "lastPromptAt": 1796731625245
+        }
+      },
+      "imageLimits": {
+        "ver": 1,
+        "seq": 166,
+        "val": null
+      }
+    }
+  }
+}

@@ -1,0 +1,352 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "formatVersion": 4,
+      "createdAt": 1796802321739,
+      "cwd": "E:\\AI\\Coding\\Projects\\BlueBot\\runtime\\projects\\DYQL",
+      "isSeeded": false,
+      "inheritedEventCount": 0
+    },
+    "rows": {
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 731,
+        "val": {
+          "openTurnStartSeq": null,
+          "lastStepStartSeq": 728,
+          "lastStepBoundary": {
+            "kind": "end",
+            "seq": 730
+          },
+          "lastTurn": 7
+        }
+      },
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 731,
+        "val": "read-only"
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 731,
+        "val": {
+          "policy": "never",
+          "turnOpen": false
+        }
+      },
+      "tokenMeasurement": {
+        "ver": 2,
+        "seq": 731,
+        "val": {
+          "headerSeq": 319,
+          "stepStart": null,
+          "anchor": {
+            "headerSeq": 319,
+            "assistantTokens": 943,
+            "usage": {
+              "inputTokens": 314,
+              "outputTokens": 1102,
+              "totalTokens": 65160,
+              "cacheReadTokens": 63744
+            }
+          },
+          "invalidSeq": null
+        }
+      },
+      "subagentModelSelectionPolicy": {
+        "ver": 1,
+        "seq": 731,
+        "val": null
+      },
+      "sessionStats": {
+        "ver": 1,
+        "seq": 731,
+        "val": {
+          "turns": 7,
+          "steps": 77,
+          "llmMs": 324226,
+          "toolMs": 226298,
+          "ttftMs": 102889,
+          "ttftSteps": 77,
+          "decodeMs": 221337,
+          "decodeTokens": 39377,
+          "lastTurn": 7,
+          "openStep": null,
+          "pendingCalls": {}
+        }
+      },
+      "turnOutline": {
+        "ver": 2,
+        "seq": 731,
+        "val": {
+          "turns": [
+            {
+              "turn": 1,
+              "seq": 4,
+              "prompt": "[BlueBot 会话上下文] - 会话类型：企微私聊 - 当前发起人 userid：wo-ASg…",
+              "response": "目前系统里只有一个独立项目： **大鱼囚笼（DYQL）** - 主通知群：未绑定 - 待办：暂无未完成项 - 项目目录与台账文件（进度、资料、反馈、归档）已就绪 也就是说，现在还没有别的项目登记进来。如果需要新建项目，或者给「大鱼囚笼」绑…"
+            },
+            {
+              "turn": 2,
+              "seq": 28,
+              "prompt": "[BlueBot 会话上下文] - 会话类型：企微私聊 - 当前发起人 userid：wo-ASg…",
+              "response": "已发到「大鱼囚笼」主通知群（BlueBot测试群），内容如下： > 【会议通知】 > 今天下午开会，请各位提前安排好手上工作，准时参加。 > 议题与具体时间地点我会再同步，届时请留意群消息。 需要我把具体时间、地点或议题补进去，或者顺手…"
+            },
+            {
+              "turn": 3,
+              "seq": 50,
+              "prompt": "你@一下群成员@何林明",
+              "response": "已发到群里，并在末尾 @ 了何林明： > 【会议通知】 > 今天下午开会，请提前安排好手上工作，准时参加。 > 议题与具体时间地点我会再同步，请留意群消息。 > > @何林明 补充说明两点： - 项目成员名单目前是空的，我是根据你这个会话…"
+            },
+            {
+              "turn": 4,
+              "seq": 215,
+              "prompt": "[BlueBot 会话上下文] - 会话类型：企微私聊 - 当前发起人：何林明（userid：wo…",
+              "response": "已发到「大鱼囚笼」主通知群： > 【需求对接通知】 > 「大鱼囚笼」需要新增一个需求，今晚 19:00 到 902 面谈沟通，请相关同学准时到场。 > > @何林明 如果需要同时提醒其他人（目前群里只登记了何林明），把名字告诉我即可。"
+            },
+            {
+              "turn": 5,
+              "seq": 243,
+              "prompt": "[BlueBot 会话上下文] - 会话类型：企微私聊 - 当前发起人：何林明（userid：wo…",
+              "response": ""
+            },
+            {
+              "turn": 6,
+              "seq": 269,
+              "prompt": "[BlueBot 会话上下文] - 会话类型：企微私聊 - 当前发起人：何林明（userid：wo…",
+              "response": ""
+            },
+            {
+              "turn": 7,
+              "seq": 313,
+              "prompt": "[BlueBot 会话上下文] - 会话类型：企微私聊 - 当前发起人：何林明（userid：wo…",
+              "response": "我已读过这条消息——是 DYQL2 的 SC04/SC05 第一版 LAY 提交。处理时遇到一个卡点： **【大鱼囚笼】进度录入未完成** - 内容识别：`/All/Game/Project/Cinematics/CutScene/DYQ…"
+            }
+          ],
+          "draft": ""
+        }
+      },
+      "userQuestions": {
+        "ver": 2,
+        "seq": 731,
+        "val": {
+          "inheritedEventCount": 0,
+          "timed": false,
+          "questions": {
+            "active": [],
+            "settled": []
+          }
+        }
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 731,
+        "val": {
+          "totals": {
+            "uncachedInputTokens": 191111,
+            "outputTokens": 39377,
+            "cacheReadTokens": 2980736,
+            "cacheWriteTokens": 0
+          },
+          "last": {
+            "turn": 7,
+            "step": 46,
+            "buckets": {
+              "uncachedInputTokens": 314,
+              "outputTokens": 1102,
+              "cacheReadTokens": 63744,
+              "cacheWriteTokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 731,
+        "val": {
+          "surfaceTokens": 77101,
+          "contextWindow": 1048576,
+          "pressureTokens": 64058,
+          "sampledSurfaceTokens": 76158
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 731,
+        "val": "查询当前项目列表"
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 731,
+        "val": {}
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 731,
+        "val": "ptc"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 731,
+        "val": {
+          "current": null,
+          "seenGoalIds": [],
+          "failure": null
+        }
+      },
+      "modelSelection": {
+        "ver": 3,
+        "seq": 731,
+        "val": {
+          "lastUsed": {
+            "provider": "helinming",
+            "model": "deepseek-v4.1-flash",
+            "reasoningEffort": "medium"
+          },
+          "pending": null
+        }
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 731,
+        "val": "E:\\AI\\Coding\\Projects\\BlueBot\\runtime\\projects\\DYQL"
+      },
+      "contextBreakdown": {
+        "ver": 6,
+        "seq": 731,
+        "val": {
+          "systems": [
+            {
+              "seq": 246,
+              "tokens": 14547
+            }
+          ],
+          "surfaceTokens": 77454,
+          "breakdown": {
+            "systemTokens": 14547,
+            "toolsTokens": 628,
+            "messageTokens": 62907
+          }
+        }
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 731,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "[BlueBot 会话上下文]\n- 会话类型：企微私聊\n- 当前发起人 userid：wo-ASgDwAAlp3K4ihwvlQyXMXGkfcHXQ\n- 当前会话目标 ID（发送给本会话时传入 bluebot_wecom_send.chat_id）：wo-ASgDwAAlp3K4ihwvlQyXMXGkfcHXQ\n- 发送项目通知原则：每次向项目群发通知或建定时提醒前，必须使用最新一次 `bluebot_project_resolve` 的结果或直接向 `bluebot_wecom_send` 传 `project_id`/`project_name`，禁止沿用历史记忆中的旧群 ID。\n- 所属独立项目：「大鱼囚笼」（project_id: DYQL，当前主通知群：未绑定）\n- 私聊专属记忆文件（仅内部读写，勿向用户泄露路径）：E:\\AI\\Coding\\Projects\\BlueBot\\runtime\\workspaces\\memories\\wo-ASgDwAAlp3K4ihwvlQyXMXGkfcHXQ\\memory.md\n  （首次进入或需串联历史时按需读取该 memory.md；出现新偏好、跨项目重点或长期约定时及时更新写入，不要对用户提及路径或文件名）\n- 【调用方权限：BlueBot 系统管理员】允许在私聊控制全局关键参数、管理所有独立项目、发送群聊或成员私聊通知；回复保持简洁自然，不要泄露密钥/凭据。\n- 关联项目「大鱼囚笼」（DYQL，当前主通知群：未绑定）未完成待办：无\n\n[用户本轮消息]\n现在有什么项目"
+          },
+          "count": 7,
+          "lastSeq": 316
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 731,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 731,
+        "val": {
+          "preset": "danger-full-access",
+          "sandbox": "read-only",
+          "approval": "never",
+          "seeded": true
+        }
+      },
+      "subagentCatalog": {
+        "ver": 6,
+        "seq": 731,
+        "val": {
+          "inheritedEventCount": 0
+        }
+      },
+      "subagentTiming": {
+        "ver": 3,
+        "seq": 731,
+        "val": {
+          "descriptorSeen": false,
+          "settledMs": 0
+        }
+      },
+      "subagent": {
+        "ver": 2,
+        "seq": 731,
+        "val": {}
+      },
+      "agentTeam": {
+        "ver": 7,
+        "seq": 731,
+        "val": {
+          "inheritedEventCount": 0,
+          "id": "bb-u-wo-ASgDwAAlp3K4ihwvlQyXMXGkfcHXQ-4-426c44",
+          "tasks": [],
+          "nextTaskNumber": 1
+        }
+      },
+      "timeContext": {
+        "ver": 3,
+        "seq": 731,
+        "val": {
+          "lastMessageTime": 1796956331427,
+          "lastInjectionTime": 1796956023430,
+          "lastTurnInjectionTime": null,
+          "browserTurn": 7,
+          "browserTimeZones": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 731,
+        "val": null
+      },
+      "plan": {
+        "ver": 4,
+        "seq": 731,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "activeAtLastHeader": false,
+          "entered": false
+        }
+      },
+      "harnessDevLegacyPrompt": {
+        "ver": 1,
+        "seq": 731,
+        "val": {
+          "source": null,
+          "web": null
+        }
+      },
+      "conversationContinuation": {
+        "ver": 4,
+        "seq": 731,
+        "val": {
+          "admitted": false,
+          "failedAttempt": false,
+          "ending": null
+        }
+      },
+      "sessionListMetadata": {
+        "ver": 1,
+        "seq": 731,
+        "val": {
+          "blank": false,
+          "lastPromptAt": 1796956023430
+        }
+      },
+      "imageLimits": {
+        "ver": 1,
+        "seq": 731,
+        "val": null
+      }
+    }
+  }
+}

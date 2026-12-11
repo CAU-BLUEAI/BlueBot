@@ -1,0 +1,322 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "formatVersion": 4,
+      "createdAt": 1796813329488,
+      "cwd": "E:\\AI\\Coding\\Projects\\BlueBot\\runtime\\projects\\DYQL",
+      "isSeeded": false,
+      "inheritedEventCount": 0
+    },
+    "rows": {
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 85,
+        "val": {
+          "openTurnStartSeq": null,
+          "lastStepStartSeq": 82,
+          "lastStepBoundary": {
+            "kind": "end",
+            "seq": 84
+          },
+          "lastTurn": 2
+        }
+      },
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 85,
+        "val": "read-only"
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 85,
+        "val": {
+          "policy": "never",
+          "turnOpen": false
+        }
+      },
+      "tokenMeasurement": {
+        "ver": 2,
+        "seq": 85,
+        "val": {
+          "headerSeq": 62,
+          "stepStart": null,
+          "anchor": {
+            "headerSeq": 62,
+            "assistantTokens": 56,
+            "usage": {
+              "inputTokens": 206,
+              "outputTokens": 132,
+              "totalTokens": 24786,
+              "cacheReadTokens": 24448
+            }
+          },
+          "invalidSeq": null
+        }
+      },
+      "subagentModelSelectionPolicy": {
+        "ver": 1,
+        "seq": 85,
+        "val": null
+      },
+      "sessionStats": {
+        "ver": 1,
+        "seq": 85,
+        "val": {
+          "turns": 2,
+          "steps": 7,
+          "llmMs": 15647,
+          "toolMs": 2886,
+          "ttftMs": 8372,
+          "ttftSteps": 7,
+          "decodeMs": 7275,
+          "decodeTokens": 1733,
+          "lastTurn": 2,
+          "openStep": null,
+          "pendingCalls": {}
+        }
+      },
+      "turnOutline": {
+        "ver": 2,
+        "seq": 85,
+        "val": {
+          "turns": [
+            {
+              "turn": 1,
+              "seq": 4,
+              "prompt": "[BlueBot 会话上下文] - 会话类型：企微群聊 - 当前发起人：何林明（userid：wo…",
+              "response": "【大鱼囚笼】最近进展 资料：1 份 —— 12-09 14:29《大鱼囚笼 POI 细纲 V2》已定稿并归档（34.9 MB），其中梳理了段落 A 的 10 个 POI 节点流程和段落 B 的跑酷段，结尾揭示陈余声的真实计划是摧毁穹顶锚定…"
+            },
+            {
+              "turn": 2,
+              "seq": 54,
+              "prompt": "[BlueBot 会话上下文] - 会话类型：企微群聊 - 当前发起人：何林明（userid：wo…",
+              "response": "【大鱼囚笼】截至今日（12-11） - 进度记录：无新条目 - 资料：仍为 12-09 归档的 POI 细纲 V2（定稿版），这两天没有新增 - 未完成待办：0 条 - 反馈：无记录 仍有 4 项等你决定：中控大厅「缆车 or 武器」分支…"
+            }
+          ],
+          "draft": ""
+        }
+      },
+      "userQuestions": {
+        "ver": 2,
+        "seq": 85,
+        "val": {
+          "inheritedEventCount": 0,
+          "timed": false,
+          "questions": {
+            "active": [],
+            "settled": []
+          }
+        }
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 85,
+        "val": {
+          "totals": {
+            "uncachedInputTokens": 44274,
+            "outputTokens": 1733,
+            "cacheReadTokens": 105344,
+            "cacheWriteTokens": 0
+          },
+          "last": {
+            "turn": 2,
+            "step": 3,
+            "buckets": {
+              "uncachedInputTokens": 206,
+              "outputTokens": 132,
+              "cacheReadTokens": 24448,
+              "cacheWriteTokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 85,
+        "val": {
+          "surfaceTokens": 20824,
+          "contextWindow": 1048576,
+          "pressureTokens": 24654,
+          "sampledSurfaceTokens": 20768
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 85,
+        "val": "询问项目最新进展"
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 85,
+        "val": {}
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 85,
+        "val": "ptc"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 85,
+        "val": {
+          "current": null,
+          "seenGoalIds": [],
+          "failure": null
+        }
+      },
+      "modelSelection": {
+        "ver": 3,
+        "seq": 85,
+        "val": {
+          "lastUsed": {
+            "provider": "helinming",
+            "model": "deepseek-v4.1-flash",
+            "reasoningEffort": "medium"
+          },
+          "pending": null
+        }
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 85,
+        "val": "E:\\AI\\Coding\\Projects\\BlueBot\\runtime\\projects\\DYQL"
+      },
+      "contextBreakdown": {
+        "ver": 6,
+        "seq": 85,
+        "val": {
+          "systems": [
+            {
+              "seq": 57,
+              "tokens": 14547
+            }
+          ],
+          "surfaceTokens": 21087,
+          "breakdown": {
+            "systemTokens": 14547,
+            "toolsTokens": 628,
+            "messageTokens": 6540
+          }
+        }
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 85,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "[BlueBot 会话上下文]\n- 会话类型：企微群聊\n- 当前发起人：何林明（userid：wo-ASgDwAAlp3K4ihwvlQyXMXGkfcHXQ）\n- 当前会话目标 ID（发送给本会话时传入 bluebot_wecom_send.chat_id）：wr-ASgDwAABiA35ipfG-xE45iLiTtdhw\n- 已知用户（姓名 → userid）：何林明(wo-ASgDwAAlp3K4ihwvlQyXMXGkfcHXQ)\n  （用户提到某个人时，先按姓名在此名单或 `bluebot_user_resolve` 中定位 userid；名单里没有的人请直接说明未登记，不要臆造）\n- 【@ 提及规范】在群聊通知里 @ 某人时必须给 `bluebot_wecom_send` 传 `mention_names`（姓名），正文会以「@姓名」真实提及；禁止在正文里手写 `@userid` 或 `<@userid>`。\n- 发送项目通知原则：每次向项目群发通知或建定时提醒前，必须使用最新一次 `bluebot_project_resolve` 的结果或直接向 `bluebot_wecom_send` 传 `project_id`/`project_name`，禁止沿用历史记忆中的旧群 ID。\n- 所属独立项目：「大鱼囚笼」（project_id: DYQL，当前主通知群：wr-ASgDwAABiA35ipfG-xE45iLiTtdhw）\n- 【群聊回复与边界规范】回答必须尽量简短、直奔结论，禁止重复复述前文或已有信息；禁止向群成员提及 DSH、BlueBot 控制台、配置界面、工作区路径、Skill 或内部工具名称；禁止通过群聊修改全局设置。\n\n[用户本轮消息]\n[wo-ASgDwAAlp3K4ihwvlQyXMXGkfcHXQ] 现在有啥新进展吗"
+          },
+          "count": 2,
+          "lastSeq": 58
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 85,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 85,
+        "val": {
+          "preset": "danger-full-access",
+          "sandbox": "read-only",
+          "approval": "never",
+          "seeded": true
+        }
+      },
+      "subagentCatalog": {
+        "ver": 6,
+        "seq": 85,
+        "val": {
+          "inheritedEventCount": 0
+        }
+      },
+      "subagentTiming": {
+        "ver": 3,
+        "seq": 85,
+        "val": {
+          "descriptorSeen": false,
+          "settledMs": 0
+        }
+      },
+      "subagent": {
+        "ver": 2,
+        "seq": 85,
+        "val": {}
+      },
+      "agentTeam": {
+        "ver": 7,
+        "seq": 85,
+        "val": {
+          "inheritedEventCount": 0,
+          "id": "bb-g-wr-ASgDwAABiA35ipfG-xE45iLiTtdhw-4-7d1424",
+          "tasks": [],
+          "nextTaskNumber": 1
+        }
+      },
+      "timeContext": {
+        "ver": 3,
+        "seq": 85,
+        "val": {
+          "lastMessageTime": 1796955970106,
+          "lastInjectionTime": 1796955961441,
+          "lastTurnInjectionTime": null,
+          "browserTurn": 2,
+          "browserTimeZones": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 85,
+        "val": null
+      },
+      "plan": {
+        "ver": 4,
+        "seq": 85,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "activeAtLastHeader": false,
+          "entered": false
+        }
+      },
+      "harnessDevLegacyPrompt": {
+        "ver": 1,
+        "seq": 85,
+        "val": {
+          "source": null,
+          "web": null
+        }
+      },
+      "conversationContinuation": {
+        "ver": 4,
+        "seq": 85,
+        "val": {
+          "admitted": false,
+          "failedAttempt": false,
+          "ending": null
+        }
+      },
+      "sessionListMetadata": {
+        "ver": 1,
+        "seq": 85,
+        "val": {
+          "blank": false,
+          "lastPromptAt": 1796955961440
+        }
+      },
+      "imageLimits": {
+        "ver": 1,
+        "seq": 85,
+        "val": null
+      }
+    }
+  }
+}

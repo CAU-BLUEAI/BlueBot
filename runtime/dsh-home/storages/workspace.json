@@ -1,0 +1,67 @@
+{
+  "unit": {
+    "name": "workspace",
+    "version": 2
+  },
+  "global": {
+    "initialized": true,
+    "defaultWorkspaceId": "7440c4ec-d4c0-4a9c-84ef-1e77630c16cf",
+    "workspaceIds": [
+      "f95f96be-ece5-4061-8e0e-9b40c14d92a0",
+      "6b922321-c2ee-453d-adfc-9258918a7bf0",
+      "7d5f2b69-efed-4a4c-b3c8-43d7ebf0799f",
+      "7440c4ec-d4c0-4a9c-84ef-1e77630c16cf"
+    ],
+    "archivedSessionIds": [
+      "bb-g-op-ASgDwAAnyDRqZyRa3jyHrQ1914rbA-1",
+      "bb-u-wo-ASgDwAAlp3K4ihwvlQyXMXGkfcHXQ-2",
+      "bb-g-op-ASgDwAAjn_jEv0k00UttkYc63qh2A-1",
+      "bb-g-op-ASgDwAAZAhRe3PMd3sBhIB-1RMBrA-1",
+      "bb-g-op-ASgDwAAskEP09AhXqDYnwS62eg6rw-1",
+      "bb-u-wo-ASgDwAAlp3K4ihwvlQyXMXGkfcHXQ-1",
+      "bb-g-wr-ASgDwAABiA35ipfG-xE45iLiTtdhw-2",
+      "bb-g-wr-ASgDwAABiA35ipfG-xE45iLiTtdhw-3",
+      "bb-u-wo-ASgDwAAlp3K4ihwvlQyXMXGkfcHXQ-3",
+      "bb-g-wr-ASgDwAABiA35ipfG-xE45iLiTtdhw-1"
+    ],
+    "pinnedSessionIds": []
+  },
+  "tables": {
+    "workspaces": {
+      "7440c4ec-d4c0-4a9c-84ef-1e77630c16cf": {
+        "path": "C:\\Users\\helinming\\Documents\\deepseek-harness\\default-workspace",
+        "title": "default-workspace",
+        "sessionIds": [
+          "session-6a8bbfa0-27b1-4067-a8da-6ff921a5d69c"
+        ],
+        "createdAt": "2026-12-08T08:44:01.384Z",
+        "updatedAt": "2026-12-08T08:44:01.425Z"
+      },
+      "7d5f2b69-efed-4a4c-b3c8-43d7ebf0799f": {
+        "path": "E:\\AI\\Coding\\Projects\\BlueBot\\runtime\\projects\\DYQL",
+        "title": "大鱼囚笼",
+        "sessionIds": [
+          "bb-g-wr-ASgDwAABiA35ipfG-xE45iLiTtdhw-4-7d1424",
+          "bb-u-wo-ASgDwAAlp3K4ihwvlQyXMXGkfcHXQ-4-426c44",
+          "session-8e35cafe-2268-42f7-bccf-ef24c578f301"
+        ],
+        "createdAt": "2026-12-09T02:22:21.461Z",
+        "updatedAt": "2026-12-09T10:48:49.502Z"
+      },
+      "6b922321-c2ee-453d-adfc-9258918a7bf0": {
+        "path": "C:\\Users\\helinming\\AppData\\Local\\Temp\\bb-temp-repo\\runtime\\workspaces\\public",
+        "title": "BlueBot 公共区",
+        "sessionIds": [],
+        "createdAt": "2026-12-10T05:08:35.820Z",
+        "updatedAt": "2026-12-10T05:08:35.820Z"
+      },
+      "f95f96be-ece5-4061-8e0e-9b40c14d92a0": {
+        "path": "E:\\AI\\Coding\\Projects\\BlueBot\\runtime\\workspaces\\public",
+        "title": "BlueBot 公共区",
+        "sessionIds": [],
+        "createdAt": "2026-12-10T07:04:56.454Z",
+        "updatedAt": "2026-12-10T07:04:56.454Z"
+      }
+    }
+  }
+}

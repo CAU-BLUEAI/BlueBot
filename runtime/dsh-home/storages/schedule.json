@@ -1,0 +1,89 @@
+{
+  "unit": {
+    "name": "schedule",
+    "version": 2
+  },
+  "global": null,
+  "tables": {
+    "tasks": {
+      "schedule-2b4fca01-8bea-4c08-9bf2-5cf07f67411d": {
+        "record": {
+          "id": "schedule-2b4fca01-8bea-4c08-9bf2-5cf07f67411d",
+          "kind": "rrule",
+          "title": "提醒巨石迷阵项目群参加进度同步会议",
+          "prompt": "现在是 18:48。请调用 bluebot_wecom_send 向项目「支线-巨石迷阵」的群（chat_id: op-ASgDwAA2a75gQtmTo9180RxMPuttQ）发送一条提醒：⏰ **【支线-巨石迷阵】进度同步会议提醒**\n各位，18:48 的「巨石迷阵」进度同步会议即将开始，请准时参加。如无法参加，请直接回复并 @BlueBot 说明原因。\n发送后向用户简要回执。",
+          "rrule": "DTSTART;TZID=Asia/Singapore:20261208T184800\nRRULE:FREQ=DAILY;COUNT=1",
+          "scheduledAt": "2026-12-08T10:48:00.000Z"
+        },
+        "involvedSessionIds": [
+          "bb-g-op-ASgDwAAnyDRqZyRa3jyHrQ1914rbA-1"
+        ],
+        "status": "ended",
+        "createdAt": "2026-12-08T10:46:58.633Z",
+        "updatedAt": "2026-12-08T10:48:00.067Z",
+        "target": {
+          "kind": "session",
+          "sessionId": "bb-g-op-ASgDwAAnyDRqZyRa3jyHrQ1914rbA-1"
+        },
+        "lastDelivery": {
+          "scheduledAt": "2026-12-08T10:48:00.000Z",
+          "deliveredAt": "2026-12-08T10:48:00.067Z",
+          "messageId": "01d21130-6ebd-43bb-8dfd-ebe7688bce80",
+          "targetSessionId": "bb-g-op-ASgDwAAnyDRqZyRa3jyHrQ1914rbA-1"
+        },
+        "deliveryHistory": {
+          "records": [
+            {
+              "scheduledAt": "2026-12-08T10:48:00.000Z",
+              "deliveredAt": "2026-12-08T10:48:00.067Z",
+              "messageId": "01d21130-6ebd-43bb-8dfd-ebe7688bce80",
+              "targetSessionId": "bb-g-op-ASgDwAAnyDRqZyRa3jyHrQ1914rbA-1",
+              "prompt": "现在是 18:48。请调用 bluebot_wecom_send 向项目「支线-巨石迷阵」的群（chat_id: op-ASgDwAA2a75gQtmTo9180RxMPuttQ）发送一条提醒：⏰ **【支线-巨石迷阵】进度同步会议提醒**\n各位，18:48 的「巨石迷阵」进度同步会议即将开始，请准时参加。如无法参加，请直接回复并 @BlueBot 说明原因。\n发送后向用户简要回执。"
+            }
+          ],
+          "earlierRecordsUnavailable": false,
+          "earlierRecordsPruned": false
+        }
+      },
+      "schedule-a5a4f3c1-3943-4c5b-abcd-08bfc7f49239": {
+        "record": {
+          "id": "schedule-a5a4f3c1-3943-4c5b-abcd-08bfc7f49239",
+          "kind": "rrule",
+          "title": "提醒巨石迷阵进度同步会议",
+          "prompt": "到点执行：向当前企微群聊发送会议提醒。\n调用 bluebot_wecom_send({ chat_id: \"wr-ASgDwAABiA35ipfG-xE45iLiTtdhw\", content: \"⏰ **【巨石迷阵】进度同步会议提醒**\\n会议时间：今天 19:40，马上开始\\n请各位准时参会，上线后先同步各自手上的进度与卡点。\\n（如需补充议题，可直接在群里回复并 @BlueBot）\" })。\n只发一次，不重复推送，不额外 @ 个人。若发送返回 ok:false，如实报告错误码与原因，不得假报成功。",
+          "rrule": "DTSTART;TZID=Asia/Singapore:20261208T194000\nRRULE:FREQ=DAILY;COUNT=1",
+          "scheduledAt": "2026-12-08T11:40:00.000Z"
+        },
+        "involvedSessionIds": [
+          "bb-g-wr-ASgDwAABiA35ipfG-xE45iLiTtdhw-1"
+        ],
+        "status": "ended",
+        "createdAt": "2026-12-08T11:37:41.596Z",
+        "updatedAt": "2026-12-08T11:40:00.072Z",
+        "target": {
+          "kind": "session",
+          "sessionId": "bb-g-wr-ASgDwAABiA35ipfG-xE45iLiTtdhw-1"
+        },
+        "lastDelivery": {
+          "scheduledAt": "2026-12-08T11:40:00.000Z",
+          "deliveredAt": "2026-12-08T11:40:00.072Z",
+          "messageId": "0f625032-19cf-4496-81a3-26260922ed0e",
+          "targetSessionId": "bb-g-wr-ASgDwAABiA35ipfG-xE45iLiTtdhw-1"
+        },
+        "deliveryHistory": {
+          "records": [
+            {
+              "scheduledAt": "2026-12-08T11:40:00.000Z",
+              "deliveredAt": "2026-12-08T11:40:00.072Z",
+              "messageId": "0f625032-19cf-4496-81a3-26260922ed0e",
+              "targetSessionId": "bb-g-wr-ASgDwAABiA35ipfG-xE45iLiTtdhw-1",
+              "prompt": "到点执行：向当前企微群聊发送会议提醒。\n调用 bluebot_wecom_send({ chat_id: \"wr-ASgDwAABiA35ipfG-xE45iLiTtdhw\", content: \"⏰ **【巨石迷阵】进度同步会议提醒**\\n会议时间：今天 19:40，马上开始\\n请各位准时参会，上线后先同步各自手上的进度与卡点。\\n（如需补充议题，可直接在群里回复并 @BlueBot）\" })。\n只发一次，不重复推送，不额外 @ 个人。若发送返回 ok:false，如实报告错误码与原因，不得假报成功。"
+            }
+          ],
+          "earlierRecordsUnavailable": false,
+          "earlierRecordsPruned": false
+        }
+      }
+    }
+  }
+}

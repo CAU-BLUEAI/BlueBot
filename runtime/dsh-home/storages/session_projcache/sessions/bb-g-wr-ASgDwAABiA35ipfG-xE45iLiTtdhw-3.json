@@ -1,0 +1,334 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "formatVersion": 4,
+      "createdAt": 1796783434529,
+      "cwd": "E:\\AI\\Coding\\Projects\\BlueBot\\runtime\\workspaces\\public",
+      "isSeeded": false,
+      "inheritedEventCount": 0
+    },
+    "rows": {
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 192,
+        "val": {
+          "openTurnStartSeq": null,
+          "lastStepStartSeq": 188,
+          "lastStepBoundary": {
+            "kind": "end",
+            "seq": 190
+          },
+          "lastTurn": 4
+        }
+      },
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 192,
+        "val": "danger-full-access"
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 192,
+        "val": {
+          "policy": "never",
+          "turnOpen": false
+        }
+      },
+      "tokenMeasurement": {
+        "ver": 2,
+        "seq": 192,
+        "val": {
+          "headerSeq": 12,
+          "stepStart": null,
+          "anchor": {
+            "headerSeq": 12,
+            "assistantTokens": 85,
+            "usage": {
+              "inputTokens": 1117,
+              "outputTokens": 213,
+              "totalTokens": 34610,
+              "cacheReadTokens": 33280
+            }
+          },
+          "invalidSeq": null
+        }
+      },
+      "subagentModelSelectionPolicy": {
+        "ver": 1,
+        "seq": 192,
+        "val": null
+      },
+      "sessionStats": {
+        "ver": 1,
+        "seq": 192,
+        "val": {
+          "turns": 4,
+          "steps": 18,
+          "llmMs": 60051,
+          "toolMs": 11150,
+          "ttftMs": 35078,
+          "ttftSteps": 18,
+          "decodeMs": 24973,
+          "decodeTokens": 5840,
+          "lastTurn": 4,
+          "openStep": null,
+          "pendingCalls": {}
+        }
+      },
+      "turnOutline": {
+        "ver": 2,
+        "seq": 192,
+        "val": {
+          "turns": [
+            {
+              "turn": 1,
+              "seq": 4,
+              "prompt": "[BlueBot 会话上下文] - 会话类型：企微群聊 - 当前发起人 userid：wo-ASg…",
+              "response": "【大雨囚笼】项目已建，但**目前没有任何资料或情况记录**。 - 进度台账：空 - 资料清单：空 - 反馈汇总：空 - 归档目录：空 - 待办：0 条 - 项目成员、主通知群：未设置 要看详细资料，需要先把已有资料（剧本、设定、分镜、进度…"
+            },
+            {
+              "turn": 2,
+              "seq": 77,
+              "prompt": "[wo-ASgDwAAlp3K4ihwvlQyXMXGkfcHXQ] [text]",
+              "response": "这条消息似乎没有内容（只收到一个空的文本占位）。麻烦重新发一次，或者直接把资料文件/文字贴上来，我按大雨囚笼项目归档整理。"
+            },
+            {
+              "turn": 3,
+              "seq": 85,
+              "prompt": "这是该项目资料，进行记录",
+              "response": "【大雨囚笼】资料已归档记录。 **已存**：大鱼囚笼POI细纲V2「已定稿」（V2[P]，261025，34.9 MB 原件归档） **内容要点** - 定位：808 工程-深井分站，即关押大鱼的“囚笼”，穹顶=锚定装置 - 段落A 初入…"
+            },
+            {
+              "turn": 4,
+              "seq": 168,
+              "prompt": "[BlueBot 会话上下文] - 会话类型：企微群聊 - 当前发起人 userid：wo-ASg…",
+              "response": "【大雨囚笼】当前资料情况： **仅有 1 份**：大鱼囚笼POI细纲V2「已定稿」（V2[P]，261025），已归档。 **覆盖范围**：POI 内部完整流程（气闸 → 前台/电闸室 → 通风管 → 玻璃走廊 → 武器实验室 → 监控室…"
+            }
+          ],
+          "draft": ""
+        }
+      },
+      "userQuestions": {
+        "ver": 2,
+        "seq": 192,
+        "val": {
+          "inheritedEventCount": 0,
+          "timed": false,
+          "questions": {
+            "active": [],
+            "settled": []
+          }
+        }
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 192,
+        "val": {
+          "totals": {
+            "uncachedInputTokens": 48996,
+            "outputTokens": 5840,
+            "cacheReadTokens": 381056,
+            "cacheWriteTokens": 0
+          },
+          "last": {
+            "turn": 4,
+            "step": 2,
+            "buckets": {
+              "uncachedInputTokens": 1117,
+              "outputTokens": 213,
+              "cacheReadTokens": 33280,
+              "cacheWriteTokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 192,
+        "val": {
+          "surfaceTokens": 26255,
+          "contextWindow": 1048576,
+          "pressureTokens": 34397,
+          "sampledSurfaceTokens": 26170
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 192,
+        "val": "大鱼囚笼项目详细资料"
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 192,
+        "val": {}
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 192,
+        "val": "ptc"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 192,
+        "val": {
+          "current": null,
+          "seenGoalIds": [],
+          "failure": null
+        }
+      },
+      "modelSelection": {
+        "ver": 3,
+        "seq": 192,
+        "val": {
+          "lastUsed": {
+            "provider": "helinming",
+            "model": "deepseek-v4.1-flash",
+            "reasoningEffort": "medium"
+          },
+          "pending": null
+        }
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 192,
+        "val": "E:\\AI\\Coding\\Projects\\BlueBot\\runtime\\workspaces\\public"
+      },
+      "contextBreakdown": {
+        "ver": 6,
+        "seq": 192,
+        "val": {
+          "systems": [
+            {
+              "seq": 7,
+              "tokens": 14194
+            }
+          ],
+          "surfaceTokens": 26255,
+          "breakdown": {
+            "systemTokens": 14194,
+            "toolsTokens": 628,
+            "messageTokens": 12061
+          }
+        }
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 192,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "[BlueBot 会话上下文]\n- 会话类型：企微群聊\n- 当前发起人 userid：wo-ASgDwAAlp3K4ihwvlQyXMXGkfcHXQ\n- 当前会话目标 ID（发送给本会话时传入 bluebot_wecom_send.chat_id）：wr-ASgDwAABiA35ipfG-xE45iLiTtdhw\n- 发送项目通知原则：每次向项目群发通知或建定时提醒前，必须使用最新一次 `bluebot_project_resolve` 的结果或直接向 `bluebot_wecom_send` 传 `project_id`/`project_name`，禁止沿用历史记忆中的旧群 ID。\n- 所属范围：公共区（涉及具体项目或历史台账时，按需通过项目检索工具匹配对应项目后再查询/记录）\n- 【群聊回复与边界规范】回答必须尽量简短、直奔结论，禁止重复复述前文或已有信息；禁止向群成员提及 DSH、BlueBot 控制台、配置界面、工作区路径、Skill 或内部工具名称；禁止通过群聊修改全局设置。\n\n[用户本轮消息]\n[wo-ASgDwAAlp3K4ihwvlQyXMXGkfcHXQ] 作为大鱼囚笼项目的详细资料和情况"
+          },
+          "count": 4,
+          "lastSeq": 171
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 192,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 192,
+        "val": {
+          "preset": "danger-full-access",
+          "sandbox": "danger-full-access",
+          "approval": "never",
+          "seeded": true
+        }
+      },
+      "subagentCatalog": {
+        "ver": 6,
+        "seq": 192,
+        "val": {
+          "inheritedEventCount": 0
+        }
+      },
+      "subagentTiming": {
+        "ver": 3,
+        "seq": 192,
+        "val": {
+          "descriptorSeen": false,
+          "settledMs": 0
+        }
+      },
+      "subagent": {
+        "ver": 2,
+        "seq": 192,
+        "val": {}
+      },
+      "agentTeam": {
+        "ver": 7,
+        "seq": 192,
+        "val": {
+          "inheritedEventCount": 0,
+          "id": "bb-g-wr-ASgDwAABiA35ipfG-xE45iLiTtdhw-3",
+          "tasks": [],
+          "nextTaskNumber": 1
+        }
+      },
+      "timeContext": {
+        "ver": 3,
+        "seq": 192,
+        "val": {
+          "lastMessageTime": 1796797884862,
+          "lastInjectionTime": 1796797777355,
+          "lastTurnInjectionTime": null,
+          "browserTurn": 4,
+          "browserTimeZones": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 192,
+        "val": null
+      },
+      "plan": {
+        "ver": 4,
+        "seq": 192,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "activeAtLastHeader": false,
+          "entered": false
+        }
+      },
+      "harnessDevLegacyPrompt": {
+        "ver": 1,
+        "seq": 192,
+        "val": {
+          "source": null,
+          "web": null
+        }
+      },
+      "conversationContinuation": {
+        "ver": 4,
+        "seq": 192,
+        "val": {
+          "admitted": false,
+          "failedAttempt": false,
+          "ending": null
+        }
+      },
+      "sessionListMetadata": {
+        "ver": 1,
+        "seq": 192,
+        "val": {
+          "blank": false,
+          "lastPromptAt": 1796797876702
+        }
+      },
+      "imageLimits": {
+        "ver": 1,
+        "seq": 192,
+        "val": null
+      }
+    }
+  }
+}
