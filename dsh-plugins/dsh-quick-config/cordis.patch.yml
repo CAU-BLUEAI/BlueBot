@@ -1,0 +1,6 @@
+# dsh-quick-config bundle patch
+# 把宿主插件插进 profile 的插件名册；浏览器半区由 package.json 的
+# dsh.client 声明（exports["./client"]）自动挂载。
+- insert:
+    - id: quick-config
+      name: dsh-quick-config

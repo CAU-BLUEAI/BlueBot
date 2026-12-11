@@ -1,0 +1,18 @@
+{
+  "name": "bluebot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "BlueBot: WeCom AI project assistant on an isolated DSH Web base, with a loopback-only graphical console.",
+  "engines": {
+    "node": ">=24.9.0"
+  },
+  "scripts": {
+    "start": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/start-bluebot.ps1",
+    "start:dry-run": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/start-bluebot.ps1 -DryRun",
+    "open-ui": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/open-ui.ps1",
+    "sync-assets": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/sync-assets.ps1",
+    "verify:base": "powershell -NoProfile -ExecutionPolicy Bypass -File ./spikes/s0-1-verify-base.ps1",
+    "test:plugin": "npm --prefix dsh-plugins/dsh-bluebot test"
+  }
+}

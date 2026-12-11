@@ -1,0 +1,153 @@
+# BA-Desktop 快速模型配置预设（可自行修改本文件；修改后重新打开应用生效）
+# {{WINDOWS_USERNAME}} 会替换为当前 Windows 登录用户名
+provider-id={{WINDOWS_USERNAME}}
+display-name={{WINDOWS_USERNAME}}
+api-base=https://ai-art.sl916.com/api/v1
+api-protocol=openai-completions
+api-key-ref=DSH_QUICK_API_KEY
+
+# Anthropic Messages 协议（Claude 模型需手动展开配置，使用独立 API Key ref）
+anthropic-provider-id={{WINDOWS_USERNAME}}-claude
+anthropic-display-name={{WINDOWS_USERNAME}} Claude
+anthropic-api-base=https://ai-art.sl916.com/api/anthropic
+anthropic-api-protocol=anthropic-messages
+anthropic-api-key-ref=DSH_CLAUDE_API_KEY
+anthropic-force-adaptive-thinking=true
+
+
+# 网关兼容覆盖（provider 级，自动继承到全部模型，重新配置时不会丢失）：
+# 部分 OpenAI 兼容网关不支持 developer 角色（对话报 role 校验错误），
+# false=强制使用 system 角色（默认，兼容性最好）；如网关支持 developer 角色可改 true。
+compat-supports-developer-role=false
+
+# ============================================================================
+# 模型显示名规则（按顺序匹配；contains 为不区分大小写的子串，关键词命中即可；
+# 命中即追加 suffix 并停止。先写细分变体、后写家族兜底，新增模型落在家族兜底）
+# 2026-11 联网校准（OpenAI / Google / Anthropic / xAI / DeepSeek / Qwen / Z.AI /
+# Moonshot / MiniMax / Meta / Mistral / ByteDance 官方文档）。档位词表：
+# 超神 / 神级 / 超旗舰 / 旗舰 / 次旗舰 / 进阶 / 标准 / 标快 / 一般 / 文字 / 通用 / 编程 / 快速 / 首选
+# ----------------------------------------------------------------------------
+# — OpenAI GPT-6（官方阵容 astra/sol/luna）与 GPT-5.6（sol/terra/luna）—
+rule=contains=gpt-6-astra|suffix=(超旗舰)
+rule=contains=gpt-6.1-sol|suffix=(旗舰)
+rule=contains=gpt-6-sol|suffix=(旗舰)
+rule=contains=gpt-5.6-sol|suffix=(进阶)
+rule=contains=gpt-6-terra|suffix=(标准)
+rule=contains=gpt-6-luma|suffix=(标快)
+rule=contains=gpt-6-luna|suffix=(标快)
+rule=contains=gpt-5.6-luna|suffix=(快速)
+rule=contains=gpt-5.6-terra|suffix=(一般)
+rule=contains=gpt-5.6|suffix=(标准)
+rule=contains=gpt-6|suffix=(进阶)
+# — Anthropic Claude（Fable 5.2 / Opus 5.5 / Sonnet 5.5 / Haiku 5.5 及旧版）—
+rule=contains=claude-fable|suffix=(超神)
+rule=contains=claude-opus-5-5|suffix=(神级)
+rule=contains=claude-opus-5.5|suffix=(神级)
+rule=contains=claude opus 5.5|suffix=(神级)
+rule=contains=claude-opus|suffix=(超旗舰)
+rule=contains=claude-sonnet|suffix=(进阶)
+rule=contains=claude-haiku|suffix=(快速)
+# — xAI Grok（grok-4 系；grok-4-fast 为高速变体）—
+rule=contains=grok-4-fast|suffix=(快速)
+rule=contains=grok|suffix=(标准)
+# — Moonshot Kimi（K2.5 多模态旗舰；K2-Thinking 纯文本推理）—
+rule=contains=kimi-k2.5|suffix=(一般)
+rule=contains=kimi|suffix=(一般)
+# — MiniMax（M2 编程/Agent 系）与字节 Doubao Seed 2.0（Pro/Lite/Mini）—
+rule=contains=minimax-m2|suffix=(编程)
+rule=contains=minimax|suffix=(一般)
+rule=contains=doubao|suffix=(低级)
+# — Meta Llama 5 / Mistral Large 3（开源通用系）—
+rule=contains=llama|suffix=(标准)
+rule=contains=mistral|suffix=(标准)
+# — DeepSeek（v4-pro 旗舰 / v4-flash 与 v4.1-flash 高速 / 其余编程）—
+# DeepSeek V4 Pro 的“一般”备注默认不显示；需要时取消下一行行首的 #。
+# rule=contains=deepseek-v4-pro|suffix=(一般)
+rule=contains=v4.1-flash|suffix=(首选)
+# — Qwen（3.8-max 标准 / 3.7 系 / 其余进阶）—
+rule=contains=qwen3.8-max|suffix=(通用)
+# — GLM（含 5V 多模态 / 5.3 / 5.3-flash / 5.2 / ZHIPU/GLM 别名）—
+rule=contains=glm|suffix=(编程)
+# — Google Gemini（3.1 Pro 旗舰 / 3 Flash 与 3.1 Flash-Lite 快速）—
+
+# ============================================================================
+# 模型容量（写入每个模型的 contextWindow / maxTokens；支持 K=千、M=百万、纯数字）
+# 2026-11 联网校准；按顺序匹配，命中即止；未命中的模型使用 capacity-default。
+# max-output 省略 = 不写 maxTokens（交由网关/dsh 默认）。
+# ----------------------------------------------------------------------------
+capacity=contains=gpt-6|context=1050K|max-output=128K
+capacity=contains=gpt-5.6|context=1050K|max-output=128K
+capacity=contains=gpt-5.5|context=400K|max-output=128K
+capacity=contains=gpt-5.4|context=1050K|max-output=128K
+capacity=contains=deepseek-v4|context=1048576|max-output=384K
+capacity=contains=glm-5v|context=203K
+capacity=contains=glm|context=1000K|max-output=131072
+capacity=contains=qwen3.8|context=1000K|max-output=131072
+capacity=contains=qwen3.7|context=1000K|max-output=65536
+capacity=contains=gemini-3|context=1048576|max-output=65536
+capacity=contains=claude-fable|context=1000K|max-output=128K
+capacity=contains=claude-opus-5-5|context=1000K|max-output=128K
+capacity=contains=claude-opus-5.5|context=1000K|max-output=128K
+capacity=contains=opus 5.5|context=1000K|max-output=128K
+capacity=contains=claude-sonnet-5-5|context=1000K|max-output=128K
+capacity=contains=claude-haiku-5-5|context=1000K|max-output=128K
+capacity=contains=claude-mythos|context=1000K|max-output=128K
+capacity=contains=claude-haiku|context=200K|max-output=64K
+capacity=contains=claude|context=1000K|max-output=64K
+capacity=contains=grok-4-fast|context=2000K
+capacity=contains=grok|context=1000K
+capacity=contains=kimi|context=262144|max-output=33K
+capacity=contains=minimax|context=200K
+capacity=contains=doubao|context=256K
+capacity=contains=llama|context=256K
+capacity=contains=mistral|context=262144
+capacity-default=context=256K|max-output=32K
+
+# ============================================================================
+# 推理档位（写入每个模型的 reasoningEfforts，格式 档位名:上游取值）
+# 默认档位 = 当前商业模型的通用档位（low/medium/high/max；主流官方已不含 minimal）
+# ----------------------------------------------------------------------------
+effort=low:low
+effort=medium:medium
+effort=high:high
+effort=max:max
+
+# 按模型档位覆盖（按顺序匹配 contains，命中即用该档位组合替代默认；2026-11 联网校准）：
+# GPT-6/5.6 与 Claude 5.x（Fable/Opus/Sonnet/Haiku/Mythos）官方档位含 xhigh；Grok 不支持 reasoning effort
+# （supported=false = 关闭该模型的档位声明）；档位键受 dsh 0.1.7 schema 限制，仅允许
+# off/minimal/low/medium/high/xhigh/max——网关 GLM 的 ultra 档无法声明，GLM / DeepSeek /
+# Qwen / Gemini / Kimi 等使用默认档位。
+effort-override=contains=grok|supported=false
+effort-override=contains=gpt-6|levels=low:low,medium:medium,high:high,xhigh:xhigh,max:max
+effort-override=contains=gpt-5.6|levels=low:low,medium:medium,high:high,xhigh:xhigh,max:max
+effort-override=contains=claude-fable|levels=low:low,medium:medium,high:high,xhigh:xhigh,max:max
+effort-override=contains=claude-opus-5-5|levels=low:low,medium:medium,high:high,xhigh:xhigh,max:max
+effort-override=contains=claude-sonnet-5-5|levels=low:low,medium:medium,high:high,xhigh:xhigh,max:max
+effort-override=contains=claude-haiku-5-5|levels=low:low,medium:medium,high:high,xhigh:xhigh,max:max
+effort-override=contains=claude-mythos|levels=low:low,medium:medium,high:high,xhigh:xhigh,max:max
+
+# ============================================================================
+# 新会话默认模型偏好（按顺序匹配 contains，命中已配置列表内第一个匹配即作为默认；
+# 无匹配时回退列表第一个模型）
+default-model-prefer=contains=deepseek-v4.1
+# 模型图片支持（官方 input 模态声明，dsh 0.1.7+ 原生读取；vision 模型写 [text, image]）
+# 2026-11 联网校准；按顺序匹配 id 或显示名，命中即止；未命中使用 image-default（false）。
+# 已纠正第三方插件名单的两处错标：glm-5.3 实为纯文本、qwen3.7-plus 实为多模态。
+# ----------------------------------------------------------------------------
+image=contains=gpt-6|supported=true
+image=contains=gpt-5.6|supported=true
+image=contains=gemini-3|supported=true
+image=contains=deepseek-v4.1|supported=true
+image=contains=deepseek-v4-flash|supported=true
+image=contains=qwen3.8|supported=true
+image=contains=qwen3.7-plus|supported=true
+image=contains=glm-5.3-flash|supported=true
+image=contains=glm-5v|supported=true
+image=contains=kimi-k2-thinking|supported=false
+image=contains=kimi|supported=true
+image=contains=claude|supported=true
+image=contains=grok|supported=true
+image=contains=doubao|supported=true
+image=contains=llama|supported=true
+image=contains=mistral-large|supported=true
+image-default=false

@@ -1,0 +1,4 @@
+# dsh-bluebot bundle patch
+- insert:
+    - id: bluebot
+      name: dsh-bluebot

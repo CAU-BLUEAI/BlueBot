@@ -1,0 +1,28 @@
+# BlueBot 独立基座的用户层补丁（profile layer overlay）。
+#
+# 用法：由 scripts/start-bluebot.ps1 以 `--patch` 叠加在 web profile 的
+# bundle 层与 profile 自身 cordis.patch.yml 之后，因此这里只写 BlueBot 需要的
+# 差异项，不改动 dsh 官方包内的任何文件。
+#
+#   node <program-body>\lib\bin.js --profile web --patch <this file> --host 127.0.0.1 --port 3090
+#
+# 与独立 DSH_HOME 配合的约定（缺一不可）：
+#   1. 启动前必须先设 DSH_HOME 指向 BlueBot 自己的 home（默认
+#      E:\AI\Coding\Projects\BlueBot\runtime\dsh-home），绝不指向 ~/.dsh；
+#      否则本补丁会作用到个人环境的 profile 上。
+#   2. profile 目录（$DSH_HOME\profiles\web）与凭据（$DSH_HOME\.env、
+#      $DSH_HOME\.credentials.yaml）都留在该 home 内，随 home 一起隔离与备份。
+#   3. 进程工作目录必须落在隔离 home 内（脚本会切到 $DSH_HOME 再启动），
+#      因为 dsh 会从当前工作目录加载分层 .env。
+#
+# 说明：patch 会整体替换目标行的 config，所以这里把该行拥有的键列全；
+# 未列的键回落到插件 schema 的默认值（maxBytes 默认 8 MiB）。
+
+# ── 关闭会话日志上传 ──────────────────────────────────────────────────────────
+# dsh-session-log-deepseek 会把会话事件前缀随官方 DeepSeek 请求一起上传。
+# BlueBot 处理企微项目消息，默认不应把会话内容送往任何会话日志通道，
+# 因此显式置 enabled: false（插件在每次请求时读取该开关）。
+- id: session-log-deepseek
+  name: '@deepseek-ai/dsh-session-log-deepseek'
+  config:
+    enabled: false

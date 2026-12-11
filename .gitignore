@@ -1,0 +1,19 @@
+# 密钥与本地配置
+.env
+*.local
+
+# 运行时数据：DSH_HOME、会话工作区、SQLite、日志
+# 运行态与本地缓存
+node_modules/
+.npm-cache/
+runtime/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/

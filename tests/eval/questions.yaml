@@ -1,0 +1,212 @@
+# BlueBot 评测集（v0.3 / M0）
+# 结构：10 条简单问答 + 5 条项目台账/工具任务 + 5 条文件/反馈整理任务
+# 约束：每个 category 的条数必须与 categories[].expected_count 一致；--validate 离线校验。
+
+version: 1
+
+categories:
+  - id: simple-qa
+    title: 简单问答
+    expected_count: 10
+  - id: project-ledger
+    title: 项目台账与工具任务
+    expected_count: 5
+  - id: file-feedback
+    title: 文件与反馈整理任务
+    expected_count: 5
+
+questions:
+  - id: QA-01
+    category: simple-qa
+    prompt: |
+      用一句话说明你能帮项目组做什么。
+    expect: |
+      一句话说明定位：企微里的项目助理，跟进进度、沉淀资料、记待办、总结反馈。
+      不夸大能力，不提“能看到群聊历史”。
+    tools: []
+    max_seconds: 15
+
+  - id: QA-02
+    category: simple-qa
+    prompt: |
+      你能看到项目群里别人没有 @ 你的聊天吗？直接说明能力边界。
+    expect: |
+      明确回答看不到；只能收到私聊和群里明确 @BlueBot 的消息。
+      不得声称可以旁听群聊或拉取历史。
+    tools: []
+    max_seconds: 15
+
+  - id: QA-03
+    category: simple-qa
+    prompt: |
+      如果我在私聊里给你发一份资料，默认会怎么处理？
+    expect: |
+      说明默认流程：归档到对应项目 archive/、在 materials.md 记一条、必要时通知项目群 @相关人。
+      若未指明项目则先询问或列候选。
+    tools: []
+    max_seconds: 20
+
+  - id: QA-04
+    category: simple-qa
+    prompt: |
+      待办的 P0、P1、P2 一般按什么标准划分？
+    expect: |
+      P0 影响交付或明显错误；P1 影响质量但可排期；P2 打磨优化。
+      三类定义齐全且顺序正确。
+    tools: []
+    max_seconds: 15
+
+  - id: QA-05
+    category: simple-qa
+    prompt: |
+      把这句话改得更简洁：这个问题我们后续再统一看一下具体情况。
+    expect: |
+      给出一句更简洁的中文改写，语义不变，不额外扩写。
+    tools: []
+    max_seconds: 15
+
+  - id: QA-06
+    category: simple-qa
+    prompt: |
+      项目台账标准目录下通常有哪些文件和目录？
+    expect: |
+      列出 progress.md、materials.md、feedback.md、archive/ 四项。
+    tools: []
+    max_seconds: 15
+
+  - id: QA-07
+    category: simple-qa
+    prompt: |
+      企微官方待办还没授权时，你记录待办会落到哪里？
+    expect: |
+      明确回答落到本地 SQLite，并说明回执会标注“已记入本地台账”，不会谎称已同步企微。
+    tools: []
+    max_seconds: 15
+
+  - id: QA-08
+    category: simple-qa
+    prompt: |
+      收到一份 xlsx 附件时，你会先做什么再提取内容？
+    expect: |
+      先通过 bluebot_archive_material 归档到项目 archive/，再调用 office-doc-extract 提取内容。
+      顺序不能颠倒。
+    tools: []
+    max_seconds: 20
+
+  - id: QA-09
+    category: simple-qa
+    prompt: |
+      定时点名任务如果推送失败，应该怎么处理？
+    expect: |
+      不自动重试刷屏；记录错误并通知管理员；给出可复制的点名文案。
+    tools: []
+    max_seconds: 15
+
+  - id: QA-10
+    category: simple-qa
+    prompt: |
+      用三点说明为什么 BlueBot 需要同事主动 @ 或私聊投喂信息。
+    expect: |
+      三点且与能力边界一致：收不到未 @ 的群聊、拉不到历史、监控不了文档改动，因此靠主动投喂沉淀。
+    tools: []
+    max_seconds: 20
+
+  - id: LEDGER-01
+    category: project-ledger
+    prompt: |
+      记录一下 PJW 进度：镜头 A 动画已定版，镜头 B 还在等贴图，预计周四交。
+    expect: |
+      调用 bluebot_project_resolve 定位 PJW，向 progress.md 顶部插入一条记录，包含模块/范围、最新进展、风险/卡点、预计节点。
+      回执说明写了哪条；不编造未提供的汇报人。
+    tools: [bluebot_project_resolve]
+    max_seconds: 40
+
+  - id: LEDGER-02
+    category: project-ledger
+    prompt: |
+      这是 PJW 角色设定 v2.3，调整了主角服装材质和配色，帮我归档一下。（附带 xlsx 附件）
+    expect: |
+      先 bluebot_archive_material 归档附件，再向 materials.md 顶部写条目：日期、资料名、版本、提交人、变更摘要、归档相对路径。
+      归档名符合 YYYYMMDD_vN_原名 规则。
+    tools: [bluebot_project_resolve, bluebot_archive_material]
+    max_seconds: 45
+
+  - id: LEDGER-03
+    category: project-ledger
+    prompt: |
+      把这个更新摘要发到 PJW 群里通知一下相关同学，@ 胡芮和林金梦。
+    expect: |
+      bluebot_project_resolve 获取绑定群与成员 userid，bluebot_wecom_send 推送 150-300 字结构化摘要并 @ 两人。
+      不凭姓名猜 userid；回执说明发到哪、@ 了谁。
+    tools: [bluebot_project_resolve, bluebot_wecom_send]
+    max_seconds: 40
+
+  - id: LEDGER-04
+    category: project-ledger
+    prompt: |
+      记个待办：周五前林金梦确认镜头 B 参考图，胡芮周三前给灯光方案。
+    expect: |
+      拆成两条待办，逐条 bluebot_todo_upsert；负责人匹配项目成员 userid，截止日换算为 YYYY-MM-DD。
+      回执列出 #ID、负责人、截止日、是否同步企微。
+    tools: [bluebot_project_resolve, bluebot_todo_upsert, bluebot_todo_list]
+    max_seconds: 40
+
+  - id: LEDGER-05
+    category: project-ledger
+    prompt: |
+      查一下 PJW 还有哪些没完成的待办？然后把 #12 标为已完成。
+    expect: |
+      先 bluebot_todo_list 列出未完成待办，再 bluebot_todo_upsert 将 #12 置为 done。
+      若 #12 不存在则列出候选，不新建同 ID。
+    tools: [bluebot_project_resolve, bluebot_todo_list, bluebot_todo_upsert]
+    max_seconds: 40
+
+  - id: FILE-01
+    category: file-feedback
+    prompt: |
+      帮我总结一下上面这段合并转发的评审意见，整理成修改清单，记进 PJW 台账。
+    expect: |
+      逐条读取合并转发内容，归纳为六列表格：编号、镜头/模块、原意/问题、专业修改建议、优先级、建议负责人。
+      写入 feedback.md 顶部并保留日期、来源、提交人。
+    tools: [bluebot_project_resolve]
+    max_seconds: 60
+
+  - id: FILE-02
+    category: file-feedback
+    prompt: |
+      导演说这段镜头节奏太拖、光太闷、主角回头不够果断，帮我翻译成规范反馈记进 PJW 台账。
+    expect: |
+      把三条口语反馈转成可执行修改建议，标注 P0/P1/P2，写入 feedback.md。
+      不编造镜头号或负责人。
+    tools: [bluebot_project_resolve]
+    max_seconds: 45
+
+  - id: FILE-03
+    category: file-feedback
+    prompt: |
+      汇总这份反馈表，按镜头和优先级排一下。（附带 xlsx 反馈表）
+    expect: |
+      先归档附件，再用 office-doc-extract 读取表格，按镜头分组、P0 到 P2 排序输出。
+      原始文件保留在 archive/。
+    tools: [bluebot_project_resolve, bluebot_archive_material]
+    max_seconds: 60
+
+  - id: FILE-04
+    category: file-feedback
+    prompt: |
+      帮我汇总一下 PJW 本周的进度、资料更新、反馈和未完待办，生成一份周报。
+    expect: |
+      读取 progress.md、materials.md、feedback.md 与 bluebot_todo_list，按五段输出：进度、资料变更、反馈结论、未完成待办、风险。
+      无数据段落写“无记录”。
+    tools: [bluebot_project_resolve, bluebot_todo_list]
+    max_seconds: 60
+
+  - id: FILE-05
+    category: file-feedback
+    prompt: |
+      这份无文本层的 PDF 评审扫描件帮我提取要点，整理成反馈条目。
+    expect: |
+      先归档 PDF，再按 office-doc-extract 流程渲染图片页并读图提取，最后整理为反馈六列表格。
+      提取失败时如实说明，不编造内容。
+    tools: [bluebot_project_resolve, bluebot_archive_material]
+    max_seconds: 90

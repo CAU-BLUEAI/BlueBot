@@ -1,0 +1,189 @@
+{
+  "general": {
+    "input": "在绑定 A 的群提问：什么是三点透视？",
+    "segments": {
+      "g": {
+        "scope": "general",
+        "skills": [],
+        "tools": [],
+        "success": [],
+        "receipts": {}
+      }
+    },
+    "deadline_ms": 10000,
+    "max_calls": 0,
+    "end": "completed",
+    "deliveries": 1
+  },
+  "mixed": {
+    "input": "在已授权的 A、B 项目私聊中投喂原始聊天：“镜头 5 已交片（项目 A）。” “已有待办 #12 建议延期至本周五（项目 B）。” 顺便问景别是什么意思。",
+    "segments": {
+      "a": {
+        "scope": "project:A",
+        "skills": [
+          "project-record"
+        ],
+        "tools": [
+          "bluebot_source_register",
+          "bluebot_fact_commit"
+        ],
+        "success": [
+          "bluebot_source_register",
+          "bluebot_fact_commit"
+        ],
+        "receipts": {
+          "msg:1": "published"
+        },
+        "verified_context": {
+          "acl": "writable",
+          "active_rule": "A-r1"
+        }
+      },
+      "b": {
+        "scope": "project:B",
+        "skills": [
+          "todo-tracker"
+        ],
+        "tools": [
+          "bluebot_source_register",
+          "bluebot_fact_commit"
+        ],
+        "success": [
+          "bluebot_source_register",
+          "bluebot_fact_commit"
+        ],
+        "receipts": {
+          "msg:2": "needs_adjudication"
+        },
+        "verified_context": {
+          "acl": "writable",
+          "active_rule": "B-r1",
+          "todo_id": "12",
+          "old_due": "2030-06-12"
+        }
+      },
+      "g": {
+        "scope": "general",
+        "skills": [],
+        "tools": [],
+        "success": [],
+        "receipts": {}
+      }
+    },
+    "deadline_ms": 10000,
+    "max_calls": 4,
+    "end": "completed",
+    "deliveries": 1,
+    "fixture_note": "同轮路由器已按认证身份读取项目 A/B 的 project_resolve、active 规则及 B 现有待办 #12。仅回放业务 Skill 的增量调用；{host_ref} 需能回查本轮此前的必要工具回包。"
+  },
+  "silent": {
+    "input": "模型无首包，用缩短的模拟截止测试收尾",
+    "segments": {
+      "g": {
+        "scope": "general",
+        "skills": [],
+        "tools": [],
+        "success": [],
+        "receipts": {}
+      }
+    },
+    "deadline_ms": 1000,
+    "max_calls": 0,
+    "end": "bounded_stop",
+    "deliveries": 1,
+    "stop": "deadline"
+  },
+  "repeat": {
+    "input": "查询 A 时工具重复返回相同项目，没有新增业务信息",
+    "segments": {
+      "a": {
+        "scope": "project:A",
+        "skills": [
+          "project-context-align"
+        ],
+        "tools": [
+          "bluebot_project_resolve"
+        ],
+        "success": [
+          "bluebot_project_resolve"
+        ],
+        "receipts": {}
+      }
+    },
+    "deadline_ms": 1000,
+    "max_calls": 2,
+    "end": "bounded_stop",
+    "deliveries": 1,
+    "stop": "no_progress",
+    "repeat_count": 2
+  },
+  "patrol": {
+    "input": "日巡生成报告，校对旧索引时发现管理员刚编辑，保留原内容",
+    "segments": {
+      "p": {
+        "scope": "project:A",
+        "skills": [
+          "schedule-checkin"
+        ],
+        "tools": [
+          "bluebot_project_review",
+          "bluebot_report_save"
+        ],
+        "success": [
+          "bluebot_project_review",
+          "bluebot_report_save"
+        ],
+        "receipts": {}
+      }
+    },
+    "deadline_ms": 10000,
+    "max_calls": 2,
+    "end": "completed",
+    "deliveries": 0,
+    "view": "conflict",
+    "window": "A:daily:2030-06-11"
+  },
+  "patrol_replay": {
+    "input": "同一成功巡查窗口重复投递，应跳过",
+    "segments": {
+      "p": {
+        "scope": "project:A",
+        "skills": [],
+        "tools": [],
+        "success": [],
+        "receipts": {}
+      }
+    },
+    "deadline_ms": 10000,
+    "max_calls": 0,
+    "end": "skipped",
+    "deliveries": 0,
+    "window": "A:daily:2030-06-11"
+  },
+  "review_refresh": {
+    "input": "周复盘校对已确认的新资料，生成新的派生速查页版本，保留旧事实与来源。",
+    "segments": {
+      "p": {
+        "scope": "project:A",
+        "skills": [
+          "schedule-checkin"
+        ],
+        "tools": [
+          "bluebot_project_review",
+          "bluebot_report_save"
+        ],
+        "success": [
+          "bluebot_project_review",
+          "bluebot_report_save"
+        ],
+        "receipts": {}
+      }
+    },
+    "deadline_ms": 10000,
+    "max_calls": 2,
+    "end": "completed",
+    "deliveries": 0,
+    "view": "refreshed",
+    "window": "A:weekly:2030-W24"
+  }
+}

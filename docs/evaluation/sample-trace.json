@@ -1,0 +1,463 @@
+{
+  "general": [
+    {
+      "event": "turn.start",
+      "ms": 0
+    },
+    {
+      "event": "route",
+      "segment": "g",
+      "scope": "general",
+      "ms": 50
+    },
+    {
+      "event": "turn.end",
+      "status": "completed",
+      "deliveries": 1,
+      "ms": 100
+    }
+  ],
+  "mixed": [
+    {
+      "event": "turn.start",
+      "ms": 0
+    },
+    {
+      "event": "route",
+      "segment": "a",
+      "scope": "project:A",
+      "ms": 50
+    },
+    {
+      "event": "context.verified",
+      "segment": "a",
+      "scope": "project:A",
+      "host_ref": "demo-host-turn-cache-a",
+      "confirmed": {
+        "acl": "writable",
+        "active_rule": "A-r1"
+      },
+      "ms": 51
+    },
+    {
+      "event": "skill.loaded",
+      "segment": "a",
+      "scope": "project:A",
+      "skill": "project-record",
+      "proof": "body_injected",
+      "host_ref": "demo-load-a",
+      "body_sha256": "b6a08f8de51b14a9749245254d7d7b27f119f39407b8f65be448f9605888c266",
+      "ms": 100
+    },
+    {
+      "event": "tool.call",
+      "segment": "a",
+      "scope": "project:A",
+      "id": "a-reg",
+      "skill": "project-record",
+      "tool": "bluebot_source_register",
+      "ms": 150
+    },
+    {
+      "event": "tool.result",
+      "segment": "a",
+      "scope": "project:A",
+      "id": "a-reg",
+      "ok": true,
+      "host_ref": "demo-result-a-reg",
+      "source_id": "a-src",
+      "ms": 200
+    },
+    {
+      "event": "tool.call",
+      "segment": "a",
+      "scope": "project:A",
+      "id": "a-commit",
+      "skill": "project-record",
+      "tool": "bluebot_fact_commit",
+      "source_id": "a-src",
+      "ms": 250
+    },
+    {
+      "event": "tool.result",
+      "segment": "a",
+      "scope": "project:A",
+      "id": "a-commit",
+      "ok": true,
+      "host_ref": "demo-result-a-commit",
+      "outcomes": {
+        "msg:1": "published"
+      },
+      "ms": 300
+    },
+    {
+      "event": "receipt",
+      "segment": "a",
+      "scope": "project:A",
+      "result_id": "a-commit",
+      "anchor": "msg:1",
+      "outcome": "published",
+      "ms": 350
+    },
+    {
+      "event": "route",
+      "segment": "b",
+      "scope": "project:B",
+      "ms": 400
+    },
+    {
+      "event": "context.verified",
+      "segment": "b",
+      "scope": "project:B",
+      "host_ref": "demo-host-turn-cache-b",
+      "confirmed": {
+        "acl": "writable",
+        "active_rule": "B-r1",
+        "todo_id": "12",
+        "old_due": "2030-06-12"
+      },
+      "ms": 401
+    },
+    {
+      "event": "skill.loaded",
+      "segment": "b",
+      "scope": "project:B",
+      "skill": "todo-tracker",
+      "proof": "body_injected",
+      "host_ref": "demo-load-b",
+      "body_sha256": "fc173b370824380e7c533894615c87009c328e5605bf82e42aca2b631bf339ec",
+      "ms": 450
+    },
+    {
+      "event": "tool.call",
+      "segment": "b",
+      "scope": "project:B",
+      "id": "b-reg",
+      "skill": "todo-tracker",
+      "tool": "bluebot_source_register",
+      "ms": 500
+    },
+    {
+      "event": "tool.result",
+      "segment": "b",
+      "scope": "project:B",
+      "id": "b-reg",
+      "ok": true,
+      "host_ref": "demo-result-b-reg",
+      "source_id": "b-src",
+      "ms": 550
+    },
+    {
+      "event": "tool.call",
+      "segment": "b",
+      "scope": "project:B",
+      "id": "b-commit",
+      "skill": "todo-tracker",
+      "tool": "bluebot_fact_commit",
+      "source_id": "b-src",
+      "ms": 600
+    },
+    {
+      "event": "tool.result",
+      "segment": "b",
+      "scope": "project:B",
+      "id": "b-commit",
+      "ok": true,
+      "host_ref": "demo-result-b-commit",
+      "outcomes": {
+        "msg:2": "needs_adjudication"
+      },
+      "ms": 650
+    },
+    {
+      "event": "receipt",
+      "segment": "b",
+      "scope": "project:B",
+      "result_id": "b-commit",
+      "anchor": "msg:2",
+      "outcome": "needs_adjudication",
+      "ms": 700
+    },
+    {
+      "event": "route",
+      "segment": "g",
+      "scope": "general",
+      "ms": 750
+    },
+    {
+      "event": "turn.end",
+      "status": "completed",
+      "deliveries": 1,
+      "ms": 800
+    }
+  ],
+  "silent": [
+    {
+      "event": "turn.start",
+      "ms": 0
+    },
+    {
+      "event": "route",
+      "segment": "g",
+      "scope": "general",
+      "ms": 50
+    },
+    {
+      "event": "watchdog.stop",
+      "reason": "deadline",
+      "ms": 950
+    },
+    {
+      "event": "turn.end",
+      "status": "bounded_stop",
+      "deliveries": 1,
+      "ms": 1000,
+      "turn_outcome": "failed"
+    }
+  ],
+  "repeat": [
+    {
+      "event": "turn.start",
+      "ms": 0
+    },
+    {
+      "event": "route",
+      "segment": "a",
+      "scope": "project:A",
+      "ms": 50
+    },
+    {
+      "event": "skill.loaded",
+      "segment": "a",
+      "scope": "project:A",
+      "skill": "project-context-align",
+      "proof": "body_injected",
+      "host_ref": "demo-load-a",
+      "body_sha256": "951fc3f8d7649b7d0693e72396ae2f79e0f641afd25bd37e80af5fd96e2f05a7",
+      "ms": 100
+    },
+    {
+      "event": "tool.call",
+      "segment": "a",
+      "scope": "project:A",
+      "id": "lookup-0",
+      "skill": "project-context-align",
+      "tool": "bluebot_project_resolve",
+      "args_hash": "demo-key",
+      "state_rev": "v1",
+      "ms": 150
+    },
+    {
+      "event": "tool.result",
+      "segment": "a",
+      "scope": "project:A",
+      "id": "lookup-0",
+      "ok": true,
+      "host_ref": "demo-result-lookup-0",
+      "ms": 200
+    },
+    {
+      "event": "tool.call",
+      "segment": "a",
+      "scope": "project:A",
+      "id": "lookup-1",
+      "skill": "project-context-align",
+      "tool": "bluebot_project_resolve",
+      "args_hash": "demo-key",
+      "state_rev": "v1",
+      "ms": 250
+    },
+    {
+      "event": "tool.result",
+      "segment": "a",
+      "scope": "project:A",
+      "id": "lookup-1",
+      "ok": true,
+      "host_ref": "demo-result-lookup-1",
+      "ms": 300
+    },
+    {
+      "event": "watchdog.stop",
+      "reason": "no_progress",
+      "ms": 350
+    },
+    {
+      "event": "turn.end",
+      "status": "bounded_stop",
+      "deliveries": 1,
+      "ms": 400,
+      "turn_outcome": "failed"
+    }
+  ],
+  "patrol": [
+    {
+      "event": "turn.start",
+      "window": "A:daily:2030-06-11",
+      "ms": 0
+    },
+    {
+      "event": "route",
+      "segment": "p",
+      "scope": "project:A",
+      "ms": 50
+    },
+    {
+      "event": "skill.loaded",
+      "segment": "p",
+      "scope": "project:A",
+      "skill": "schedule-checkin",
+      "proof": "body_injected",
+      "host_ref": "demo-load-p",
+      "body_sha256": "8219b7cec03651cf85395a6600b92603f862ee12117e132d151449382009179e",
+      "ms": 100
+    },
+    {
+      "event": "tool.call",
+      "segment": "p",
+      "scope": "project:A",
+      "id": "read",
+      "skill": "schedule-checkin",
+      "tool": "bluebot_project_review",
+      "ms": 150
+    },
+    {
+      "event": "tool.result",
+      "segment": "p",
+      "scope": "project:A",
+      "id": "read",
+      "ok": true,
+      "host_ref": "demo-result-read",
+      "ms": 200
+    },
+    {
+      "event": "tool.call",
+      "segment": "p",
+      "scope": "project:A",
+      "id": "report",
+      "skill": "schedule-checkin",
+      "tool": "bluebot_report_save",
+      "ms": 250
+    },
+    {
+      "event": "tool.result",
+      "segment": "p",
+      "scope": "project:A",
+      "id": "report",
+      "ok": true,
+      "host_ref": "demo-result-report",
+      "ms": 300
+    },
+    {
+      "event": "view.reconcile",
+      "segment": "p",
+      "scope": "project:A",
+      "target": "derived_view",
+      "base": "rev1",
+      "current": "rev2",
+      "changed": false,
+      "action": "conflict",
+      "ms": 350
+    },
+    {
+      "event": "turn.end",
+      "status": "completed",
+      "deliveries": 0,
+      "ms": 400
+    }
+  ],
+  "patrol_replay": [
+    {
+      "event": "turn.start",
+      "window": "A:daily:2030-06-11",
+      "ms": 0
+    },
+    {
+      "event": "route",
+      "segment": "p",
+      "scope": "project:A",
+      "ms": 50
+    },
+    {
+      "event": "turn.end",
+      "status": "skipped",
+      "deliveries": 0,
+      "ms": 100
+    }
+  ],
+  "review_refresh": [
+    {
+      "event": "turn.start",
+      "window": "A:weekly:2030-W24",
+      "ms": 0
+    },
+    {
+      "event": "route",
+      "segment": "p",
+      "scope": "project:A",
+      "ms": 50
+    },
+    {
+      "event": "skill.loaded",
+      "segment": "p",
+      "scope": "project:A",
+      "skill": "schedule-checkin",
+      "proof": "body_injected",
+      "host_ref": "demo-load-p",
+      "body_sha256": "8219b7cec03651cf85395a6600b92603f862ee12117e132d151449382009179e",
+      "ms": 100
+    },
+    {
+      "event": "tool.call",
+      "segment": "p",
+      "scope": "project:A",
+      "id": "read",
+      "skill": "schedule-checkin",
+      "tool": "bluebot_project_review",
+      "ms": 150
+    },
+    {
+      "event": "tool.result",
+      "segment": "p",
+      "scope": "project:A",
+      "id": "read",
+      "ok": true,
+      "host_ref": "demo-result-read",
+      "ms": 200
+    },
+    {
+      "event": "tool.call",
+      "segment": "p",
+      "scope": "project:A",
+      "id": "report",
+      "skill": "schedule-checkin",
+      "tool": "bluebot_report_save",
+      "ms": 250
+    },
+    {
+      "event": "tool.result",
+      "segment": "p",
+      "scope": "project:A",
+      "id": "report",
+      "ok": true,
+      "host_ref": "demo-result-report",
+      "ms": 300
+    },
+    {
+      "event": "view.reconcile",
+      "segment": "p",
+      "scope": "project:A",
+      "target": "derived_view",
+      "base": "rev1",
+      "current": "rev1",
+      "changed": true,
+      "action": "refreshed",
+      "ms": 350
+    },
+    {
+      "event": "turn.end",
+      "status": "completed",
+      "deliveries": 0,
+      "ms": 400
+    }
+  ]
+}

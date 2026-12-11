@@ -1,0 +1,13 @@
+{
+  "name": "bluebot-spikes",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "BlueBot M0 验证脚本（S0-2 企微长连接探针）",
+  "scripts": {
+    "probe:dry": "node s0-2-wecom-probe.mjs --dry-run"
+  },
+  "dependencies": {
+    "@wecom/aibot-node-sdk": "^1.0.7"
+  }
+}

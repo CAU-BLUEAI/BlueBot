@@ -1,0 +1,140 @@
+{
+  "selected_only": {
+    "case": "mixed",
+    "at": 3,
+    "set": {
+      "event": "skill.selected"
+    },
+    "expected_error": "工具调用前未证实加载 Skill"
+  },
+  "failed_commit": {
+    "case": "mixed",
+    "at": 7,
+    "set": {
+      "ok": false
+    },
+    "expected_error": "回执缺少成功事实提交的结果"
+  },
+  "pending_claimed_as_published": {
+    "case": "mixed",
+    "at": 16,
+    "set": {
+      "outcome": "published"
+    },
+    "expected_error": "业务回执与逐条实绩或标注不符"
+  },
+  "wrong_project": {
+    "case": "mixed",
+    "at": 14,
+    "set": {
+      "scope": "project:A"
+    },
+    "expected_error": "跨片段或跨项目事件"
+  },
+  "general_project_access": {
+    "case": "general",
+    "at": 2,
+    "insert": {
+      "event": "tool.call",
+      "segment": "g",
+      "scope": "general",
+      "id": "wrong",
+      "skill": "project-record",
+      "tool": "bluebot_fact_commit",
+      "ms": 60
+    },
+    "expected_error": "通用片段访问了项目工具"
+  },
+  "timeout_too_late": {
+    "case": "silent",
+    "at": 3,
+    "set": {
+      "ms": 1001
+    },
+    "expected_error": "超过用例的总耗时预算"
+  },
+  "continued_after_stop": {
+    "case": "repeat",
+    "at": 8,
+    "insert": {
+      "event": "tool.call",
+      "segment": "a",
+      "scope": "project:A",
+      "id": "late",
+      "skill": "project-context-align",
+      "tool": "bluebot_project_resolve",
+      "ms": 360
+    },
+    "expected_error": "看门狗停止后仍有业务事件"
+  },
+  "manual_edit_overwritten": {
+    "case": "patrol",
+    "at": 7,
+    "set": {
+      "changed": true
+    },
+    "expected_error": "基线已变化却覆盖了人工编辑"
+  },
+  "rerun_writes": {
+    "case": "patrol_replay",
+    "at": 2,
+    "insert": {
+      "event": "tool.call",
+      "segment": "p",
+      "scope": "project:A",
+      "id": "again",
+      "skill": "schedule-checkin",
+      "tool": "bluebot_report_save",
+      "ms": 60
+    },
+    "expected_error": "该片段调用了未预期的工具"
+  },
+  "empty_or_duplicate_delivery": {
+    "case": "mixed",
+    "at": 18,
+    "set": {
+      "deliveries": 2
+    },
+    "expected_error": "可见终帧数量异常"
+  },
+  "history_overwrite": {
+    "case": "review_refresh",
+    "at": 7,
+    "set": {
+      "target": "formal_ledger"
+    },
+    "expected_error": "巡查试图覆盖正式历史"
+  },
+  "wrong_skill_version": {
+    "case": "mixed",
+    "at": 11,
+    "set": {
+      "body_sha256": "9999999999999999999999999999999999999999999999999999999999999999"
+    },
+    "expected_error": "实际加载版本与版本清单不符"
+  },
+  "hidden_extra_outcome": {
+    "case": "mixed",
+    "at": 15,
+    "set": {
+      "outcomes": {
+        "msg:2": "needs_adjudication",
+        "other:99": "published"
+      }
+    },
+    "expected_error": "工具返回未标注或重复的业务结果"
+  },
+  "missing_verified_context": {
+    "case": "mixed",
+    "at": 10,
+    "expected_error": "写入前缺少同轮可信上下文"
+  },
+  "timeout_counted_as_success": {
+    "case": "silent",
+    "at": 3,
+    "set": {
+      "turn_outcome": "completed"
+    },
+    "expected_error": "预算收尾的未完成前台轮不得计为成功"
+  }
+}
