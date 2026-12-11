@@ -1,12 +1,12 @@
 # AGENTS.md：BlueBot 开发代理指南
 
-本文件写给在本仓库里写代码的 AI 开发代理（和人）。需求以 `docs/PRD.md`（v0.3）为准，Skill 规范以 `docs/SKILLS_SPEC.md` 为准，任务以 `docs/PLAN.md`（v0.3）为准。本文件只放"怎么做"和"不许做"。
+本文件写给在本仓库里写代码的 AI 开发代理（和人）。需求以 `docs/PRD.md`（v0.5）为准，Skill 规范以 `docs/SKILLS_SPEC.md` 为准，任务以 `docs/PLAN.md`（v0.5）为准。本文件只放"怎么做"和"不许做"。
 
 ## 1. 项目一句话
 
 BlueBot 是常驻企业微信的 AI 项目助理数字员工，同时提供基于 DSH 前端的本地实体图形化管理控制台。架构是**"独立 DSH Web 实例（复用 BlueAgent `dsh 0.2.2-rc.2` 基座）+ 自研纯 JS `dsh-bluebot` 插件 + 5 个核心业务 Skill"**：插件只写企微通道（官方 `@wecom/aibot-node-sdk`）、进程内桥接、12 个极薄原子工具与 5 大前端管理面板，全部项目跟进/通知/待办/反馈/定时巡查逻辑写在 `SKILL.md` 中。
 
-当前阶段：**v0.4 实现中**（P0/P1 离线部分已完成，见 `docs/memory/decisions.md` ADR-022/023；真机验证与灰度待做）。
+当前插件为 **0.2.0**。开发、隔离实测与现场试点的边界见 [本轮记录](docs/memory/results/2026-12-11-automation-runtime.md)。
 
 ## 2. 开工先读什么
 

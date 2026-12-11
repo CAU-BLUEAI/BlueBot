@@ -308,7 +308,7 @@
       "skill": "schedule-checkin",
       "proof": "body_injected",
       "host_ref": "demo-load-p",
-      "body_sha256": "8219b7cec03651cf85395a6600b92603f862ee12117e132d151449382009179e",
+      "body_sha256": "f09427d04ca4524d386fb581a265499364b79f57861e7981f04553c4850567da",
       "ms": 100
     },
     {
@@ -403,7 +403,7 @@
       "skill": "schedule-checkin",
       "proof": "body_injected",
       "host_ref": "demo-load-p",
-      "body_sha256": "8219b7cec03651cf85395a6600b92603f862ee12117e132d151449382009179e",
+      "body_sha256": "f09427d04ca4524d386fb581a265499364b79f57861e7981f04553c4850567da",
       "ms": 100
     },
     {

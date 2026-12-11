@@ -90,15 +90,17 @@ function extractText(body) {
       .map((item) => String(item.text?.content ?? ''))
       .join('\n');
   }
-  if (body.quote?.text?.content !== undefined) return String(body.quote.text.content);
   return '';
 }
 
-function attachmentFromBody(body, msgtype) {
-  const candidate = body[msgtype] ?? body.file ?? body.image ?? body.video;
-  if (!candidate || typeof candidate !== 'object') return null;
+const MEDIA_TYPES = new Set(['file', 'image', 'video']);
+
+function attachmentFromBody(body) {
+  const type = cleanText(body.msgtype).toLowerCase();
+  const candidate = body[type];
+  if (!MEDIA_TYPES.has(type) || !candidate || typeof candidate !== 'object') return null;
   return {
-    type: msgtype,
+    type,
     url: candidate.url ?? null,
     aeskey: candidate.aeskey ?? candidate.aes_key ?? null,
     filename: candidate.filename ?? candidate.file_name ?? candidate.name ?? null,
@@ -112,9 +114,16 @@ export function normalizeInboundFrame(frame, options = {}) {
   const chatId = cleanText(body.chatid ?? body.chatId) || null;
   const userId = cleanText(body.from?.userid ?? body.userId ?? body.userid) || null;
   const sessionKey = sessionKeyForFrame(body);
-  const rawText = extractText(body);
+  const currentText = extractText(body);
+  const quotedText = extractText(objectOrEmpty(body.quote));
+  const rawText = [currentText, quotedText && quotedText.split(/\r?\n/u).map((line) => '> ' + line).join('\n')]
+    .filter(Boolean).join('\n');
   const text = chattype === 'group' ? stripBotPrefix(rawText, normalizeBotNames(options)) : rawText.trim();
-  const attachment = attachmentFromBody(body, msgtype);
+  const items = msgtype === 'mixed' && Array.isArray(body.mixed?.msg_item) ? body.mixed.msg_item : [body];
+  const attachments = items.map(attachmentFromBody).filter(Boolean);
+  const quotedAttachment = attachmentFromBody(objectOrEmpty(body.quote));
+  if (quotedAttachment) attachments.push(quotedAttachment);
+  const attachment = attachments.length === 1 ? attachments[0] : null;
   const fallbackText = attachment
     ? attachment.type === 'file'
       ? `[文件${attachment.filename ? `：${attachment.filename}` : ''}]`
@@ -134,6 +143,7 @@ export function normalizeInboundFrame(frame, options = {}) {
     text,
     content: text || fallbackText,
     rawText,
+    attachments,
     attachment,
     file: msgtype === 'file' ? objectOrEmpty(body.file) : null,
     from: objectOrEmpty(body.from),
@@ -196,15 +206,17 @@ function safeFilename(value, fallback = 'attachment.bin') {
   return cleaned || fallback;
 }
 
-function uniquePath(directory, filename) {
-  const parsed = path.parse(filename);
-  let candidate = path.join(directory, filename);
-  let index = 1;
-  while (fs.existsSync(candidate)) {
-    candidate = path.join(directory, `${parsed.name}-${index}${parsed.ext}`);
-    index += 1;
+function saveDownload(directory, filename, buffer) {
+  const {name, ext} = path.parse(filename);
+  for (let i = 0; ; i++) {
+    const target = path.join(directory, i ? name + '-' + i + ext : filename);
+    try {
+      fs.writeFileSync(target, buffer, {flag: 'wx'});
+      return target;
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+    }
   }
-  return candidate;
 }
 
 export class WeComChannel {
@@ -678,8 +690,7 @@ export class WeComChannel {
     const downloaded = await this.sdkClient.downloadFile(url, info.aeskey ?? info.aes_key);
     if (!downloaded?.buffer || !Buffer.isBuffer(downloaded.buffer)) throw new TypeError('企微 SDK 未返回附件 Buffer');
     const filename = safeFilename(downloaded.filename ?? info.filename ?? info.name, `attachment-${Date.now()}.bin`);
-    const target = uniquePath(directory, filename);
-    fs.writeFileSync(target, downloaded.buffer);
+    const target = saveDownload(directory, filename, downloaded.buffer);
     return {
       path: target,
       filename: path.basename(target),

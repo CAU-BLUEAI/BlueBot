@@ -2,8 +2,8 @@
   "name": "dsh-profile-web",
   "private": true,
   "dependencies": {
-    "dsh-bluebot": "file:E:/AI/Coding/Projects/BlueBot/dsh-plugins/dsh-bluebot-0.1.23.tgz",
-    "dsh-quick-config": "file:E:/AI/Coding/Projects/BlueBot/dsh-plugins/dsh-quick-config-0.1.2.tgz"
+    "dsh-bluebot": "file:../../../../dsh-plugins/dsh-bluebot-0.2.0.tgz",
+    "dsh-quick-config": "file:../../../../dsh-plugins/dsh-quick-config-0.1.2.tgz"
   },
   "dsh": {
     "profile": {

@@ -6,6 +6,7 @@ const RULES_KEYS = new Set([
   'material_version_order',
   'stale_days',
   'patrol',
+  'automation',
 ]);
 const PATROL_KEYS = new Set(['daily', 'weekly', 'timezone']);
 const SOURCE_PRIORITIES = new Set(['file', 'quote', 'text']);
@@ -88,7 +89,16 @@ export function normalizeRules(input) {
   }
   assertTimeZone(input.patrol.timezone);
 
+  const automation = input.automation;
+  if (automation !== undefined) {
+    if (!isRecord(automation)) throw new RulesError('automation 必须是对象');
+    rejectUnknownKeys(automation, new Set(['auto_commit', 'publish_overview']), 'automation');
+    if (Object.values(automation).some((enabled) => typeof enabled !== 'boolean')) {
+      throw new RulesError('automation 开关必须是布尔值');
+    }
+  }
   return deepFreeze({
+    ...(automation === undefined ? {} : { automation: { ...automation } }),
     terms,
     auto_fields: [...autoFields],
     adjudicate_fields: [...adjudicateFields],

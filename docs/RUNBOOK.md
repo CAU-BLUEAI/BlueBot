@@ -3,7 +3,7 @@
 > 适用范围：`E:\AI\Coding\Projects\BlueBot`，独立 DSH_HOME `runtime\dsh-home`，默认端口 `3090`。  
 > 安全边界：控制台只允许本机回环或本机网卡地址作为 Host/Origin；禁止把 `3090` 映射到公网。控制台 API 还需 DSH 浏览器会话认证。
 
-**v0.5 开发手册，2026-12-11。** 包里的 `docs/` 与 `skills/` 用于替换开发资料与 Skill 源文件。`docs/evaluation/` 附离线检查器；下文的 Windows 启停、同步、备份等脚本取自完整 BlueBot 工程。0.1.23 是有安装记录的插件版本。聊天自动分段、强制执行预算、后台续办和旧资料视图自动校订需要本轮宿主开发与验收。
+**0.2.0 部署手册**　先按 §8.3 将随仓发布的插件安装到独立 Web profile 并同步 Skill。只合入 Git 提交不会更新已运行进程。重启后核对控制台显示的版本，并用原会话的「上次整理进度」核查业务结果。实测范围见[验证记录](memory/results/2026-12-11-automation-runtime.md)。下列 0.1.x 记录供升级时对照。
 
 | 当前证据 | 如何用于运维 |
 |---|---|
@@ -311,7 +311,7 @@ Select-String -Path .\runtime\logs\bluebot-start-*.log -Pattern 'plugin/apply-fa
 
 ### 7.8 自动归档、执行卡住或旧内容未更新
 
-下表是 v0.5 **宿主功能实现后**的排障流程。现场若只有 0.1.23，先记录能力缺口；当前可使用 §7.1–7.7 及现有报告、台账和审计核对。
+下表用于排查 0.2.0 宿主。现场若只有 0.1.23，先记录能力缺口；当前可使用 §7.1–7.7 及现有报告、台账和审计核对。
 
 | 现象 | 查什么 | 如何恢复 |
 |---|---|---|
@@ -344,9 +344,9 @@ npm pack --pack-destination ..
 计划升级时先完成 §8.4 的隔离验证，并按 §1.2 确认旧实例已停止。使用仓库内的 DSH 程序与独立 DSH_HOME 安装已核对的包。下列版本取自安装记录，升级时改为实际待装版本。
 
 ```powershell
-cd E:\AI\Coding\Projects\BlueBot
-$env:DSH_HOME = 'E:\AI\Coding\Projects\BlueBot\runtime\dsh-home'
-$bluebotVersion = '0.1.23'
+# 在要升级的 BlueBot 工程根目录运行
+$env:DSH_HOME = (Resolve-Path '.\runtime\dsh-home').Path
+$bluebotVersion = '0.2.0'
 $bluebotPackage = (Resolve-Path ".\dsh-plugins\dsh-bluebot-$bluebotVersion.tgz" -ErrorAction Stop).Path
 node .\runtime\dsh-program\lib\bin.js plugin --profile web add $bluebotPackage
 if ($LASTEXITCODE -ne 0) { throw '插件安装失败' }
@@ -443,7 +443,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\restore.ps1 -Sourc
 
 v0.5 宿主开发完成后，按“离线自检 → 隔离 DSH 的真实执行 → 单个企微测试群 → 四人七日试点”发布。每一步固定插件、Skill 指纹、规则和模型版本，分别记录候选归属、实际落账与需求回执。自动归档先试算不提交；旧内容校订先生成可审阅差异，再对试点项目启用派生视图发布。
 
-建议研发分别提供项目级自动提交、后台整理和生成页发布开关，并记录实际生效值。0.1.23 的交付记录没有这些开关；使用候选版本实际交付的配置入口。错项目、重复写入或越权时先停止该项目自动提交；旧稿被遮盖时暂停生成页发布并切回已校验版本。关闭相应后台作业只停止新的调度，核对在途任务的租约和实际结果后再恢复。事实更正走原来源与裁决路径，切换展示版本不会撤销真实事实。
+0.2.0 读取项目活动规则中的 `automation.auto_commit`、`automation.publish_overview`，接受布尔值。全局 `BLUEBOT_AUTOMATION_ENABLED=false` 会关闭新的聊天路由和收件后台续办。周期任务由项目巡查配置单独控制。错项目、重复写入或越权时先停止该项目自动提交；旧稿被遮盖时暂停生成页发布并切回已校验版本。关闭相应后台作业只停止新的调度，核对在途任务的租约和实际结果后再恢复。事实更正走原来源与裁决路径，切换展示版本不会撤销真实事实。
 
 ### 10.1 灰度放量
 

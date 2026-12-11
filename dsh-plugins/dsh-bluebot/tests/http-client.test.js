@@ -7,6 +7,9 @@ import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 
 import { DEFAULT_RULES } from '../lib/rules.js';
+import { ChatIntake } from '../lib/chat-intake.js';
+import { restoreOverview } from '../lib/facts.js';
+import { publishOverview } from '../lib/overview.js';
 import { BlueBotStore } from '../lib/store.js';
 import { ApprovalCoordinator } from '../lib/approvals.js';
 import { createBlueBotApiHandler, isLocalHost, isLoopbackHost } from '../lib/http.js';
@@ -88,7 +91,7 @@ test('client.js is pure ASCII, BOM-free and syntactically valid', async () => {
   const file = fileURLToPath(new URL('../lib/client.js', import.meta.url));
   const bytes = fs.readFileSync(file);
   assert.equal(bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF, false);
-  assert.equal(/^[\x00-\x7F]*$/.test(bytes.toString('ascii')), true);
+  assert.ok(bytes.every((byte) => byte < 128));
   assert.equal(new Function(bytes.toString('ascii')).constructor, Function);
   const source = bytes.toString('ascii');
   assert.match(source, /window\.__ModuleLoader__\.load/);
@@ -109,6 +112,15 @@ test('client.js is pure ASCII, BOM-free and syntactically valid', async () => {
   assert.match(source, /ProjectTodosBlock/);
   assert.match(source, /ProjectRulesBlock/);
   assert.match(source, /ProjectExceptionsBlock/);
+  assert.match(source, /h\(ProjectOverviewBlock/);
+  assert.match(source, /h\(ProjectIntakeBlock/);
+  assert.match(source, /h\(SourceEvidence/);
+  const dictionary = source.match(/var T = \{([\s\S]*?)\n  \};/)[1];
+  const keys = [...dictionary.matchAll(/^\s*(\w+):/gm)].map((match) => match[1]);
+  assert.equal(new Set(keys).size, keys.length, 'UI labels must have unique keys');
+  const auditLabel = dictionary.match(/^\s*audit: ("[^"]*")/m)[1];
+  assert.equal(JSON.parse(auditLabel), '审计记录');
+  assert.match(source, /id: "approvals", label: T\.audit/);
   assert.match(source, /\/rules/);
   assert.match(source, /\/exceptions/);
   assert.match(source, /\\u9879\\u76ee\\u89c4\\u5219/);
@@ -127,10 +139,11 @@ test('Host validation accepts only loopback literals', () => {
   assert.equal(isLoopbackHost('127.0.0.1.evil.example'), false);
 });
 
-test('HTTP Host validation accepts local interface IPs for LAN access', async () => {
-  const lan = Object.values(os.networkInterfaces()).flat()
-    .find((entry) => entry && (entry.family === 'IPv4' || entry.family === 4) && !entry.internal)?.address;
-  if (!lan) return;
+test('HTTP Host validation accepts local interface IPs for LAN access', async (t) => {
+  const lan = '192.0.2.14';
+  t.mock.method(os, 'networkInterfaces', () => ({
+    fixture: [{ address: lan, family: 'IPv4', internal: false }],
+  }));
   assert.equal(isLocalHost(`${lan}:3090`), true);
   assert.equal(isLocalHost('203.0.113.9:3090'), false);
   const fixture = tempFixture();
@@ -159,8 +172,14 @@ test('HTTP API requires the DSH authenticated console session', async () => {
       const status = await send(unauthenticated.server, 'GET', '/dsh-bluebot/api/status');
       assert.equal(status.status, 401);
       assert.equal(status.json.error.code, 'CONSOLE_UNAUTHORIZED');
+      for (const route of ['/projects/p1/intake', '/projects/p1/sources/src1', '/audit?trace=t1']) {
+        const read = await send(unauthenticated.server, 'GET', '/dsh-bluebot/api' + route);
+        assert.equal(read.status, 401);
+      }
       const write = await send(unauthenticated.server, 'POST', '/dsh-bluebot/api/config', { adminUsers: 'attacker' });
       assert.equal(write.status, 401);
+      const restore = await send(unauthenticated.server, 'POST', '/dsh-bluebot/api/projects/p1/overview/restore', { expectedRevision: 2 });
+      assert.equal(restore.status, 401);
       assert.equal(fixture.store.listAuditLogs({ event: 'approval.decision.frontend' }).length, 0);
     } finally {
       await unauthenticated.close();
@@ -734,7 +753,7 @@ test('HTTP project exceptions list and decide once with console actor', async ()
   const decisions = [];
   const app = await start(fixture, {
     facts: {
-      decideException: async (_deps, input) => {
+      decideException: async (input) => {
         decisions.push(input);
         const decided = fixture.store.decideException(input.exceptionId, {
           decision: input.decision === 'approve' ? 'approved' : 'rejected',
@@ -779,7 +798,7 @@ test('HTTP project exceptions reject decision and degrade when facts are unavail
   }).exception;
   const app = await start(fixture, {
     facts: {
-      decideException: async (_deps, input) => ({ exception: { ...exception, status: 'rejected', decided_by: input.actor }, updated: true }),
+      decideException: async (input) => ({ exception: { ...exception, status: 'rejected', decided_by: input.actor }, updated: true }),
     },
   });
   try {
@@ -823,6 +842,116 @@ test('HTTP project review passes through the facts snapshot', async () => {
     fixture.store.close();
     fs.rmSync(fixture.root, { recursive: true, force: true });
   }
+});
+
+test('project intake exposes only metadata for its own fragments in a mixed receipt', async (t) => {
+  const fixture = tempFixture();
+  fixture.store.createProject({ project_id: 'p-a', name: '山海' });
+  fixture.store.createProject({ project_id: 'p-b', name: '星海' });
+  const intake = new ChatIntake(fixture.store);
+  const batch = intake.prepare({
+    msgid: 'incoming-7', sessionKey: 'u:alice', userId: 'alice',
+    text: '山海的镜头已交片。\n星海的镜头调色已完成。\n顺便问一句，Excel 怎么求和？',
+  }, { adminUsers: ['alice'] });
+  assert.equal(batch.mixed, true);
+  const app = await start(fixture);
+  t.after(async () => { await app.close(); fixture.store.close(); fs.rmSync(fixture.root, { recursive: true, force: true }); });
+  for (const projectId of ['p-a', 'p-b']) {
+    const response = await send(app.server, 'GET', '/dsh-bluebot/api/projects/' + projectId + '/intake');
+    assert.equal(response.status, 200);
+    assert.equal(response.json.items.length, 1);
+    const [item] = response.json.items;
+    assert.deepEqual(Object.keys(item).sort(), ['batchId', 'createdAt', 'intent', 'segmentId', 'status', 'updatedAt']);
+    assert.equal(item.segmentId, batch.segments.find((part) => part.projectId === projectId).segmentId);
+    assert.equal(item.batchId, batch.batchId);
+    assert.equal(item.status, 'pending');
+    assert.equal(item.intent, 'record');
+  }
+  assert.equal((await send(app.server, 'GET', '/dsh-bluebot/api/projects/missing/intake')).status, 404);
+});
+
+test('project evidence links resolve bounded excerpts only inside their own project', async (t) => {
+  const fixture = tempFixture();
+  for (const id of ['p-a', 'p-b']) fixture.store.createProject({ project_id: id, name: id });
+  const excerpt = '这是一段来源。'.repeat(50);
+  const { source } = fixture.store.registerSource({ projectId: 'p-a', kind: 'quote', sha256: 'test-digest',
+    anchor: 'incoming-7:L2', excerpt, origin: 'private-origin', author: 'private-author', archiveRelPath: 'private/archive.txt' });
+  const app = await start(fixture);
+  t.after(async () => { await app.close(); fixture.store.close(); fs.rmSync(fixture.root, { recursive: true, force: true }); });
+  const url = '/sources/' + encodeURIComponent(source.source_id);
+  const response = await send(app.server, 'GET', '/dsh-bluebot/api/projects/p-a' + url);
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.json.source, { id: source.source_id, kind: 'quote', status: 'active',
+    receivedAt: source.received_at, anchor: 'incoming-7:L2', excerpt: excerpt.slice(0, 200) });
+  const outside = await send(app.server, 'GET', '/dsh-bluebot/api/projects/p-b' + url);
+  assert.equal(outside.status, 404);
+  const absent = await send(app.server, 'GET', '/dsh-bluebot/api/projects/p-b/sources/missing');
+  assert.deepEqual(outside.json, absent.json);
+});
+
+test('overview restore creates an audited revision, rejects stale requests and preserves local edits', async (t) => {
+  const fixture = tempFixture();
+  const { store, projectsRoot } = fixture;
+  const id = 'p-review';
+  store.createProject({ project_id: id, name: '审阅测试' });
+  store.saveRules(id, { ...DEFAULT_RULES, automation: { publish_overview: true } });
+  const projectDir = path.join(projectsRoot, id);
+  const app = await start(fixture, { facts: { restoreOverview: (args) => restoreOverview({ store, projectsRoot }, args) } });
+  t.after(async () => { await app.close(); store.close(); fs.rmSync(fixture.root, { recursive: true, force: true }); });
+  const url = '/dsh-bluebot/api/projects/' + id + '/overview';
+  assert.equal((await send(app.server, 'GET', url)).json.current_overview, null);
+  const patrol = store.beginPatrolRun({ projectId: id, kind: 'daily', windowKey: '2026-12-01' }).run;
+  store.finishPatrolRun(patrol.run_id, { status: 'partial', error: 'fixture-internal-error' });
+  store.createProject({ project_id: 'p-other', name: '另一项目' });
+  store.beginPatrolRun({ projectId: 'p-other', kind: 'weekly', windowKey: '2026-W49' });
+  const history = await send(app.server, 'GET', url);
+  assert.deepEqual(history.json.recent_runs.map((run) => [run.id, run.status]), [[patrol.run_id, 'partial']]);
+  assert.equal(history.text.includes('fixture-internal-error'), false);
+  publishOverview(store, id, projectDir, '2026-12-01T00:00:00.000Z');
+  const todo = store.createTodo(id, { title: '核对镜头' });
+  publishOverview(store, id, projectDir, '2026-12-01T00:05:00.000Z');
+  const before = (await send(app.server, 'GET', url)).json.current_overview;
+  assert.equal(before.revision, 2);
+  assert.equal(before.changes.added[0].key, 'todo:' + todo.id);
+  assert.equal((await send(app.server, 'POST', url + '/restore', {})).status, 400);
+  assert.equal((await send(app.server, 'POST', url + '/restore', { expectedRevision: 1 })).status, 409);
+  const result = await send(app.server, 'POST', url + '/restore', { expectedRevision: 2, actor: 'ignored' });
+  assert.equal(result.status, 200);
+  assert.equal(result.json.restored.restored_from, 1);
+  assert.equal(result.json.restored.overview_revision, 3);
+  const after = (await send(app.server, 'GET', url)).json.current_overview;
+  assert.equal(after.revision, 3);
+  assert.deepEqual(after.sections.todos, []);
+  assert.equal(after.changes.removed[0].key, 'todo:' + todo.id);
+  assert.equal(store.getTodo(todo.id).title, '核对镜头');
+  const [audit] = store.listAuditLogs({ event: 'overview.restore' });
+  assert.equal(audit.actor, 'console');
+  assert.equal(audit.details.project_id, id);
+  assert.equal((await send(app.server, 'POST', url + '/restore', { expectedRevision: 2 })).status, 409);
+  const edited = path.join(projectDir, after.rel_path);
+  fs.appendFileSync(edited, '人工批注\n');
+  assert.equal((await send(app.server, 'GET', url)).json.current_overview.manual_conflict, true);
+  assert.equal((await send(app.server, 'POST', url + '/restore', { expectedRevision: 3 })).status, 409);
+  assert.match(fs.readFileSync(edited, 'utf8'), /人工批注/);
+  assert.equal(store.listAuditLogs({ event: 'overview.restore' }).length, 1);
+});
+
+test('audit traces filter and paginate events while keeping secret details redacted', async (t) => {
+  const fixture = tempFixture();
+  fixture.store.appendAudit({ event: 'skill.loaded', traceId: 'trace-1', details: { skill: 'project-record', token: 'fixture-value' } });
+  fixture.store.appendAudit({ event: 'skill.tool.result', traceId: 'trace-1', details: { ok: true, outcomes: ['published'] } });
+  fixture.store.appendAudit({ event: 'skill.selected', traceId: 'trace-2', details: { skill: 'todo-tracker' } });
+  const app = await start(fixture);
+  t.after(async () => { await app.close(); fixture.store.close(); fs.rmSync(fixture.root, { recursive: true, force: true }); });
+  const first = await send(app.server, 'GET', '/dsh-bluebot/api/audit?trace=trace-1&limit=1');
+  assert.equal(first.status, 200);
+  assert.equal(first.json.total, 2);
+  assert.deepEqual(first.json.audit.map((row) => [row.event, row.details.ok]), [['skill.tool.result', true]]);
+  const next = await send(app.server, 'GET', '/dsh-bluebot/api/audit?trace=trace-1&limit=1&offset=1');
+  assert.equal(next.json.audit[0].event, 'skill.loaded');
+  assert.equal(next.json.audit[0].details.token, '[REDACTED]');
+  assert.equal(next.text.includes('details_json'), false);
+  assert.equal(next.text.includes('fixture-value'), false);
 });
 
 test('HTTP project reports lists markdown files and handles missing directory', async () => {

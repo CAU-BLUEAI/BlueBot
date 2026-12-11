@@ -15,7 +15,7 @@
  *
  * 红线：不读写 ~/.dsh、不读取 .env、不硬编码密钥；日志只记事件名与计数。
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -23,6 +23,7 @@ import { ApprovalCoordinator } from './approvals.js';
 import { DEFAULT_CONFIG, loadConfig, sanitizeConfigForDisplay } from './config.js';
 import * as facts from './facts.js';
 import { startHeartbeat } from './heartbeat.js';
+import { createIntakeWorker } from './intake-worker.js';
 import { createLogger } from './logger.js';
 import { createPatrolController } from './patrol.js';
 import * as projects from './projects.js';
@@ -111,7 +112,12 @@ const PACKAGE_REPO_ROOT = join(HERE, '..', '..', '..');
 
 function resolveRepoRoot() {
   const explicit = typeof process.env.BLUEBOT_REPO_ROOT === 'string' ? process.env.BLUEBOT_REPO_ROOT.trim() : '';
-  if (explicit !== '' && existsSync(explicit)) return explicit;
+  if (explicit !== '') {
+    if (!statSync(explicit, { throwIfNoEntry: false })?.isDirectory()) {
+      throw new Error('BLUEBOT_REPO_ROOT 必须指向一个已存在的工程目录');
+    }
+    return resolve(explicit);
+  }
   const dshHome = typeof process.env.DSH_HOME === 'string' ? process.env.DSH_HOME.trim() : '';
   if (dshHome !== '') {
     const candidate = resolve(dshHome, '..', '..');
@@ -207,6 +213,15 @@ function resolveConfig() {
   if (envValues.BLUEBOT_DEFAULT_MODEL_PROVIDER !== undefined) envOverlay.defaultModelProvider = envValues.BLUEBOT_DEFAULT_MODEL_PROVIDER;
   if (envValues.BLUEBOT_DEFAULT_MODEL_ID !== undefined) envOverlay.defaultModelId = envValues.BLUEBOT_DEFAULT_MODEL_ID;
   if (envValues.BLUEBOT_DEFAULT_REASONING_EFFORT !== undefined) envOverlay.defaultReasoningEffort = envValues.BLUEBOT_DEFAULT_REASONING_EFFORT;
+
+  for (const [field, variable] of Object.entries({
+    automationEnabled: 'BLUEBOT_AUTOMATION_ENABLED',
+    turnBudgetMs: 'BLUEBOT_TURN_BUDGET_MS',
+    turnIdleMs: 'BLUEBOT_TURN_IDLE_MS',
+  })) {
+    const value = process.env[variable] ?? envValues[variable];
+    if (value !== undefined && value !== '') envOverlay[field] = value;
+  }
 
   for (const file of candidates) {
     if (!existsSync(file)) continue;
@@ -388,6 +403,7 @@ export async function apply(ctx) {
     bridge: null,
     patrol: null,
     heartbeat: null,
+    intakeWorker: null,
     agents: null,
     schedule: null,
     scheduleScope: null,
@@ -420,6 +436,7 @@ export async function apply(ctx) {
       decideException: (input) => facts.decideException(factsDeps, input),
       reviewSnapshot: (input) => facts.reviewSnapshot(factsDeps, input),
       saveReport: (input) => facts.saveReport(factsDeps, input),
+      restoreOverview: (input) => facts.restoreOverview(factsDeps, input),
     };
     const ensurePatrolProjects = () => {
       if (!state.patrol || !store) return;
@@ -554,6 +571,7 @@ export async function apply(ctx) {
             ctx: scope,
             channel: state.wecom,
             agentHost,
+            onWorkDeferred: () => state.intakeWorker?.wake(),
             approvalCoordinator: coordinator,
             store,
             projects,
@@ -564,10 +582,15 @@ export async function apply(ctx) {
             if (!resolved) return;
             state.bridge = resolved;
             runtime.bridge = resolved;
+            void state.intakeWorker?.close();
+            const worker = createIntakeWorker(resolved, config, logger);
+            state.intakeWorker = worker;
+            void worker.wake();
             state.modules.bridge.started = 'constructor-wired';
             hostLog('info', 'bridge/attached', {});
             if (typeof ctx.effect === 'function') {
               ctx.effect(() => () => {
+                void worker.close();
                 void stopResource(resolved);
               }, 'bluebot: bridge');
             }
@@ -597,6 +620,7 @@ export async function apply(ctx) {
             ctx: scope,
             channel: channelFacade,
             projectsRoot: config.projectsRoot,
+            requireLiveTurn: true,
             getSessionActor: (sessionId) => state.bridge?.getSessionActor?.(sessionId) ?? null,
             getSessionTurn: (sessionId) => state.bridge?.getSessionTurn?.(sessionId) ?? null,
           });
@@ -695,12 +719,15 @@ export async function apply(ctx) {
     state.heartbeat = startHeartbeat({
       file: join(REPO_ROOT, 'runtime', 'heartbeat.json'),
       intervalMs: 30_000,
-      probe: () => ({
-        wecom_connected: Boolean(state.wecom?.connected),
-        model_ready: Boolean(runtime.config.defaultModelProvider && runtime.config.defaultModelId),
-        last_turn_outcome: state.bridge?.getLastTurnOutcome?.()?.outcome ?? null,
-        last_turn_at: state.bridge?.getLastTurnOutcome?.()?.at ?? null,
-      }),
+      probe: () => {
+        void state.intakeWorker?.wake();
+        return {
+          wecom_connected: Boolean(state.wecom?.connected),
+          model_ready: Boolean(runtime.config.defaultModelProvider && runtime.config.defaultModelId),
+          last_turn_outcome: state.bridge?.getLastTurnOutcome?.()?.outcome ?? null,
+          last_turn_at: state.bridge?.getLastTurnOutcome?.()?.at ?? null,
+        };
+      },
     });
 
     // ── 优雅关闭：企微长连接 + SQLite ────────────────────────────────
@@ -712,7 +739,9 @@ export async function apply(ctx) {
       try { await state.patrol?.stop?.(); } catch {}
       state.patrol = null;
       const wecomMethod = await stopResource(state.wecom);
+      const intakeStopped = state.intakeWorker?.close();
       const bridgeMethod = await stopResource(state.bridge);
+      await intakeStopped;
       state.wecom = null;
       state.bridge = null;
       runtime.wecom = null;

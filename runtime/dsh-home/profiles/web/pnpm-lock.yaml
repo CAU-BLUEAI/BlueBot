@@ -9,10 +9,10 @@ importers:
   .:
     dependencies:
       dsh-bluebot:
-        specifier: file:E:/AI/Coding/Projects/BlueBot/dsh-plugins/dsh-bluebot-0.1.23.tgz
-        version: file:../../../../dsh-plugins/dsh-bluebot-0.1.23.tgz(debug@4.4.3)
+        specifier: file:../../../../dsh-plugins/dsh-bluebot-0.2.0.tgz
+        version: file:../../../../dsh-plugins/dsh-bluebot-0.2.0.tgz(debug@4.4.3)
       dsh-quick-config:
-        specifier: file:E:/AI/Coding/Projects/BlueBot/dsh-plugins/dsh-quick-config-0.1.2.tgz
+        specifier: file:../../../../dsh-plugins/dsh-quick-config-0.1.2.tgz
         version: file:../../../../dsh-plugins/dsh-quick-config-0.1.2.tgz
 
 packages:
@@ -51,9 +51,9 @@ packages:
     resolution: {integrity: sha512-ZySD7Nf91aLB0RxL4KGrKHBXl7Eds1DAmEdcoVawXnLD7SDhpNgtuII2aAkg7a7QS41jxPSZ17p4VdGnMHk3MQ==}
     engines: {node: '>=0.4.0'}
 
-  dsh-bluebot@file:../../../../dsh-plugins/dsh-bluebot-0.1.23.tgz:
-    resolution: {integrity: sha512-mNe8O6emL5ptjXnRMAixDixM1tiXWVxL1nL7Bs94dvnvfTAI99WfPpDsmodz+fOMrWwpdAxi5u7hJDaOtwo/0A==, tarball: file:../../../../dsh-plugins/dsh-bluebot-0.1.23.tgz}
-    version: 0.1.23
+  dsh-bluebot@file:../../../../dsh-plugins/dsh-bluebot-0.2.0.tgz:
+    resolution: {integrity: sha512-YbuGSzbA4fMirvgyF1YtkKlty4BaEKDfZOZSWdZiN1wIVN8PW/7fgc1fN0Ppst47qIAPmaje5xuX8MFpewZVuQ==, tarball: file:../../../../dsh-plugins/dsh-bluebot-0.2.0.tgz}
+    version: 0.2.0
     engines: {node: '>=24.0.0'}
 
   dsh-quick-config@file:../../../../dsh-plugins/dsh-quick-config-0.1.2.tgz:
@@ -200,7 +200,7 @@ snapshots:
 
   delayed-stream@1.0.0: {}
 
-  dsh-bluebot@file:../../../../dsh-plugins/dsh-bluebot-0.1.23.tgz(debug@4.4.3):
+  dsh-bluebot@file:../../../../dsh-plugins/dsh-bluebot-0.2.0.tgz(debug@4.4.3):
     dependencies:
       '@wecom/aibot-node-sdk': 1.0.7(debug@4.4.3)
     transitivePeerDependencies:

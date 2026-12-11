@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+import { createBlueBotTools } from '../lib/tools.js';
 import { BlueBotBridge } from '../lib/bridge.js';
 import { createPatrolController } from '../lib/patrol.js';
 import { DEFAULT_RULES } from '../lib/rules.js';
@@ -19,7 +20,8 @@ class FakeChannel {
 
   setHandlers() {}
 
-  async replyStream() {
+  async replyStream(...args) {
+    this.streams.push(args);
     return { ok: true };
   }
 
@@ -28,7 +30,8 @@ class FakeChannel {
     return { ok: true };
   }
 
-  async sendCard() {
+  async sendCard(...args) {
+    this.cards.push(args);
     return { ok: true };
   }
 }
@@ -274,7 +277,7 @@ test('bridge: getSessionTurn exposes the inbound msgid only while a turn runs', 
 
   assert.equal(seen.length, 1);
   assert.equal(seen[0].msgid, 'msg-1');
-  assert.equal(seen[0].anchor, 'msg-1');
+  assert.equal(seen[0].anchor, 'msg-1:L1');
   assert.equal(seen[0].userId, 'alice');
   assert.equal(new Date(seen[0].receivedAt).toISOString(), seen[0].receivedAt);
   assert.equal(bridge.getSessionTurn(sessionId), null);
@@ -437,7 +440,7 @@ test('patrol: a schedule scope never raises an approval and keeps unattended wri
     { agent, callId: 'call-1', name: 'bash', arguments: { command: 'Get-ChildItem' } },
     async () => ({ kind: 'allow' }),
   );
-  assert.equal(shell.kind, 'allow');
+  assert.equal(shell.kind, 'deny');
 
   const read = await f.bridge._gatePreExecute(
     { agent, callId: 'call-2', name: 'read', arguments: { file_path: path.join(f.projectDir, 'progress.md') } },
@@ -451,7 +454,7 @@ test('patrol: a schedule scope never raises an approval and keeps unattended wri
   assert.equal(f.channel.cards.length, 0);
   f.patrol.endTurn(sessionId);
 });
-test('tool scope: schedule scopes allow shell/delete/unknown, deny writes and allow reads', (t) => {
+test('tool scope: schedule scopes deny shell, deletes, unknown tools and direct writes while permitting reads', (t) => {
   const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'bluebot-patrol-scope-')));
   const project = path.join(root, 'p1');
   fs.mkdirSync(project, { recursive: true });
@@ -466,9 +469,9 @@ test('tool scope: schedule scopes allow shell/delete/unknown, deny writes and al
   };
   const kind = (tool, args) => classifyScopedToolCall(tool, args, scope);
   for (const tool of ['bash', 'pwsh', 'remove_file']) {
-    assert.equal(kind(tool, { command: 'Get-ChildItem', workdir: project }).kind, 'allow');
+    assert.equal(kind(tool, { command: 'Get-ChildItem', workdir: project }).kind, 'deny');
   }
-  assert.equal(kind('some_future_tool', {}).kind, 'allow');
+  assert.equal(kind('some_future_tool', {}).kind, 'deny');
   assert.equal(kind('write', { file_path: path.join(project, 'notes.md'), content: 'x' }).kind, 'deny');
   assert.equal(kind('edit', { file_path: path.join(project, 'progress.md'), old_string: 'a', new_string: 'b' }).kind, 'deny');
   assert.equal(kind('apply_patch', { input: '*** Begin Patch\n*** Update File: notes.md\n@@\n-a\n+b\n*** End Patch' }).kind, 'deny');
@@ -541,4 +544,121 @@ test('patrol: creates the patrol agent with the configured model and applies it'
   await f.patrol.ensureProject('p1');
   assert.deepEqual(f.agents.created[0].agentOptions, { provider: 'prov', model: 'mm', reasoningEffort: 'high' });
   assert.deepEqual(f.agents.live.get('bb-patrol-p1-daily').modelSelected, { provider: 'prov', model: 'mm', reasoningEffort: 'high' });
+});
+
+for (const reason of ['no_progress', 'deadline', 'model_budget', 'repeat']) {
+  test('patrol delivery stops ' + reason + ', cancels its resident agent, and rejects late writes', async (t) => {
+    const f = fixture(t);
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    f.config.turnBudgetMs = reason === 'deadline' ? 100 : 6000;
+    f.config.turnIdleMs = reason === 'no_progress' ? 100 : 9000;
+    await f.patrol.ensureProject('p1');
+    const sessionId = f.patrol.sessionIdFor('p1', 'daily');
+    const agent = await f.patrol.resolveAgent(sessionId);
+    let cancelled = 0;
+    agent.cancel = () => { cancelled++; };
+    const sendEvent = (type, data) => emitWaterfall(f.ctx, 'session/event', agent.session, { type, data });
+    await sendEvent('agent/inbox/spliced', { inserted: [{ source: { kind: 'schedule' },
+      content: [{ type: 'text', text: f.schedule.created[0].prompt }] }] });
+    await sendEvent('turn/start', { turn: 1 });
+    const scope = f.bridge.getSessionTurn(sessionId);
+    assert.equal(scope.mode, 'schedule');
+    assert.ok(scope.skillRun.beforeTool('bluebot_project_review', { project_id: 'p1' }));
+    if (reason === 'model_budget') {
+      for (let step = 1; step <= 9; step++) await sendEvent('step/start', { turn: 1, step });
+    } else if (reason === 'repeat') {
+      for (let i = 0; i < 3; i++) {
+        const callId = 'patrol-read-' + i;
+        const gate = await f.bridge._gatePreExecute({ agent, callId, name: 'bluebot_project_review',
+          arguments: { project_id: 'p1' } }, async () => ({kind:'allow'}));
+        if (i === 2) assert.equal(gate.kind,'deny');
+        else {
+          assert.equal(gate.kind,'allow');
+          await sendEvent('tool/result', {turn:1, callId, result:{value: 'same'}});
+        }
+      }
+    } else {
+      t.mock.timers.tick(60);
+      await sendEvent('assistant/message', { turn:1, message: {content: [{type:'thinking', thinking:'继续分析'}]} });
+      t.mock.timers.tick(41);
+    }
+    assert.equal(scope.budget.reason, reason);
+    assert.equal(cancelled, 1);
+    assert.equal(f.bridge.getSessionTurn(sessionId), null);
+    assert.throws(scope.assertActive);
+    const tools = createBlueBotTools({ config:f.config, projects:{projectsRoot:f.config.projectsRoot},
+      store:f.store, channel:f.channel, requireLiveTurn:true, getSessionTurn: id => f.bridge.getSessionTurn(id) });
+    const late = await tools.bluebot_report_save({project_id:'p1', kind:'daily', window_key: scope.patrol.windowKey,
+      content:'迟到报告'}, {agent});
+    assert.equal(late.ok,false);
+    const sent = await tools.bluebot_wecom_send({target:'someone',content:'迟到外发'}, {agent});
+    assert.equal(sent.ok,false);
+    await sendEvent('assistant/message', { turn:1, message:{content:[{type:'text',text:'迟到结论'}]} });
+    await sendEvent('turn/end', {turn:1});
+    assert.equal(f.store.listPatrolRuns('p1')[0].status,'failed');
+    assert.ok(!fs.existsSync(path.join(f.projectDir,'reports')));
+    assert.equal(f.channel.messages.length,0);
+    assert.equal(f.channel.cards.length,0);
+    assert.equal(f.channel.streams.length,0);
+  });
+}
+
+test('a late step and end from the retired patrol cannot affect a new delivery of the window', async t => {
+  const f = fixture(t);
+  t.mock.timers.enable({apis:['setTimeout']});
+  f.config.turnIdleMs = 100;
+  f.config.turnBudgetMs = 1000;
+  await f.patrol.ensureProject('p1');
+  const id = f.patrol.sessionIdFor('p1','daily');
+  const agent = await f.patrol.resolveAgent(id);
+  const cancellations = [];
+  agent.cancel = (reason) => { cancellations.push(reason); };
+  const event = (type,data) => emitWaterfall(f.ctx,'session/event',agent.session,{type,data});
+  async function deliver(turn) {
+    await event('agent/inbox/spliced', {inserted:[{source:{kind:'schedule'},content:[{type:'text',text:f.schedule.created[0].prompt}]}]});
+    await event('turn/start',{turn});
+  }
+  await deliver(1);
+  const first = f.bridge.getSessionTurn(id);
+  t.mock.timers.tick(101);
+  assert.equal(first.budget.reason, 'no_progress');
+  await deliver(2);
+  const second = f.bridge.getSessionTurn(id);
+  assert.ok(second);
+  await event('step/start',{turn:1,step:99});
+  await event('turn/end',{turn:1});
+  assert.equal(f.bridge.getSessionTurn(id)?.budget, second.budget);
+  assert.equal(second.budget.models,0);
+  assert.throws(first.assertActive);
+  assert.doesNotThrow(second.assertActive);
+  f.store.finishPatrolRun(second.patrol.runId,{status:'succeeded'});
+  await event('turn/end',{turn:2});
+  await deliver(3);
+  assert.equal(cancellations.length,2);
+  await event('turn/end',{turn:3});
+  assert.equal(f.store.listPatrolRuns('p1')[0].status,'succeeded');
+});
+
+test('an idle patrol leaves another session free to complete a foreground question', async t => {
+  const f = fixture(t);
+  await f.patrol.ensureProject('p1');
+  const sessionId = f.patrol.sessionIdFor('p1', 'daily');
+  const agent = await f.patrol.resolveAgent(sessionId);
+  await emitWaterfall(f.ctx, 'session/event', agent.session, { type:'agent/inbox/spliced',
+    data:{inserted:[{source:{kind:'schedule'},content:[{type:'text',text:f.schedule.created[0].prompt}]}]} });
+  await emitWaterfall(f.ctx, 'session/event', agent.session, { type:'turn/start',data:{turn:1} });
+  let foreground = false;
+  f.bridge.agentHost.run = (input) => {
+    assert.notEqual(input.sessionId, sessionId);
+    foreground = true;
+    return {text:'你好，有什么可以帮你？'};
+  };
+  const frame = {body:{msgid:'chat-during-patrol',msgtype:'text',chattype:'single',from:{userid:'alice'},
+    text:{content:'你好'}}};
+  await f.bridge.handleInboundFrame({sessionKey:'u:alice',frame,msgid:'chat-during-patrol',userId:'alice',text:'你好'});
+  assert.ok(foreground);
+  assert.ok(f.bridge.getSessionTurn(sessionId));
+  assert.ok(f.channel.streams.length);
+  assert.equal(f.channel.messages.length,0);
+  await emitWaterfall(f.ctx, 'session/event', agent.session, {type:'turn/end',data:{turn:1}});
 });

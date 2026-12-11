@@ -1,7 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 
 import { archiveMaterial as archiveProjectMaterial, resolveProjectDir } from './projects.js';
-import { summarizeMessage } from './logger.js';
 import {
   commitFacts as commitProjectFacts,
   decideException as decideProjectException,
@@ -10,6 +10,9 @@ import {
   saveReport as saveProjectReport,
 } from './facts.js';
 import { isInsideRoot, physicalPath } from './tool-scope.js';
+
+const ACTIVE_TURN = Symbol('active BlueBot turn');
+const AUTO_WRITES = new Set(['bluebot_source_register', 'bluebot_archive_material', 'bluebot_fact_commit', 'bluebot_todo_upsert']);
 
 const TOOL_NAMES = Object.freeze([
   'bluebot_project_resolve',
@@ -209,26 +212,18 @@ function toUserError(error) {
   return text.replace(/[A-Za-z]:\\[^\s，。]+/g, '[本机路径]').slice(0, 240);
 }
 
-function safeAuditArgs(args) {
-  const output = {};
-  for (const [key, value] of Object.entries(args ?? {})) {
-    if (key === 'content' || key === 'body' || key === 'text' || key === 'summary' || key === 'detail') {
-      output[key] = summarizeMessage(value, false);
-    } else if (Array.isArray(value)) {
-      output[key] = value.map((item) => {
-        if (typeof item === 'string') return item.slice(0, 200);
-        if (item && typeof item === 'object') return safeAuditArgs(item);
-        return item;
-      });
-    } else if (typeof value === 'string') {
-      output[key] = value.slice(0, 240);
-    } else if (value && typeof value === 'object') {
-      output[key] = safeAuditArgs(value);
-    } else {
-      output[key] = value;
-    }
-  }
-  return output;
+function auditCounts(args) {
+  // These logs outlive transient inbox rows. Never copy text, paths, target names,
+  // candidates or arbitrary caller-provided keys into the persistent audit trail.
+  return {
+    argument_count: Object.keys(args ?? {}).length,
+    ...(Array.isArray(args?.candidates) ? { candidate_count: args.candidates.length } : {}),
+    ...(Array.isArray(args?.attachment_paths) ? { attachment_count: args.attachment_paths.length } : {}),
+  };
+}
+
+function hostSessionId(context = {}) {
+  return context.agent?.session?.id ?? context.agent?.id ?? context.sessionId ?? context.session_id ?? null;
 }
 
 function contextMeta(context = {}) {
@@ -249,7 +244,11 @@ function appendAudit(store, logger, event, name, args, context, decision, extra 
       tool_name: name,
       decision,
       details: {
-        args: safeAuditArgs(args),
+        ...auditCounts(args),
+        ...(context?.[ACTIVE_TURN]?.skillRun ? {
+          segment_id: context[ACTIVE_TURN].skillRun.segment.id ?? context[ACTIVE_TURN].segmentId,
+          project_id: context[ACTIVE_TURN].skillRun.segment.projectId,
+        } : {}),
         ...extra,
       },
     });
@@ -355,15 +354,24 @@ function normalizeStatus(value, fallback = 'open') {
   if (!status) return undefined;
   if (!/^[a-z][a-z0-9_-]{0,31}$/u.test(status)) throw new TypeError('status 格式无效');
   return status;
-}export function createBlueBotTools(deps = {}) {
+}
+
+export function createBlueBotTools(deps = {}) {
   const { store, projects, channel, logger, projectsRoot, config, getSessionActor, getSessionTurn } = deps;
   if (!store) throw new TypeError('createBlueBotTools 需要 store');
   if (!projects) throw new TypeError('createBlueBotTools 需要 projects');
   if (!channel) throw new TypeError('createBlueBotTools 需要 channel');
 
   function resolveCaller(context = {}) {
-    const sessionId = context.sessionId ?? context.session_id ?? context.agent?.session?.id ?? context.agent?.id ?? null;
-    let sessionKey = context.sessionKey ?? context.session_key ?? null;
+    const sessionId = hostSessionId(context);
+    const turn = context[ACTIVE_TURN];
+    let sessionKey = turn?.sessionKey ?? context.sessionKey ?? context.session_key ?? null;
+    const activeProject = turn?.skillRun?.segment.projectId ?? turn?.projectId ?? turn?.projectIds?.[0] ?? null;
+    if (turn?.mode === 'schedule') {
+      return { hasIdentity: Boolean(activeProject), mode: 'schedule', sessionKey: null, sessionId,
+        userid: null, chatId: null, isSystemAdmin: false, projectId: activeProject, turn,
+        sessionCwd: context.agent?.session?.header?.cwd ?? null };
+    }
     if (!sessionKey && sessionId && typeof store.findSessionKeyBySessionId === 'function') {
       sessionKey = store.findSessionKeyBySessionId(sessionId);
     }
@@ -380,7 +388,7 @@ function normalizeStatus(value, fallback = 'open') {
           isSystemAdmin: false,
           projectId: patrol[1],
           patrolKind: patrol[2],
-          sessionCwd: context.agent?.session?.header?.cwd ?? null,
+          sessionCwd: turn?.cwd ?? context.agent?.session?.header?.cwd ?? null,
         };
       }
     }
@@ -395,7 +403,7 @@ function normalizeStatus(value, fallback = 'open') {
       } else if (String(sessionKey).startsWith('g:')) {
         mode = 'group';
         chatId = String(sessionKey).slice(2);
-        userid = sessionId && typeof getSessionActor === 'function' ? getSessionActor(sessionId) ?? null : null;
+        userid = turn?.userId ?? (sessionId && typeof getSessionActor === 'function' ? getSessionActor(sessionId) ?? null : null);
       }
     }
     const adminUsers = Array.isArray(config?.adminUsers) ? config.adminUsers : [];
@@ -406,13 +414,13 @@ function normalizeStatus(value, fallback = 'open') {
     return {
       hasIdentity,
       mode,
-      sessionKey: sessionKey || null,
+      turn, sessionKey: sessionKey || null,
       sessionId: sessionId || null,
       userid: userid ? String(userid) : null,
       chatId: chatId ? String(chatId) : null,
       isSystemAdmin,
-      projectId: null,
-      sessionCwd: context.agent?.session?.header?.cwd ?? null,
+      projectId: activeProject,
+      sessionCwd: turn?.cwd ?? context.agent?.session?.header?.cwd ?? null,
     };
   }
 
@@ -420,14 +428,19 @@ function normalizeStatus(value, fallback = 'open') {
   function accessibleProjectIds(caller) {
     if (!caller.hasIdentity) return new Set();
     if (caller.mode === 'schedule') return new Set(caller.projectId ? [caller.projectId] : []);
-    if (caller.isSystemAdmin) return null;
+    const routed = caller.turn?.skillRun?.segment;
+    if (routed && routed.route !== 'project') return new Set();
+    if (caller.isSystemAdmin && (!routed || caller.mode !== 'group')) {
+      return routed ? new Set([routed.projectId]) : null;
+    }
     const ids = new Set();
     if (caller.mode === 'group') {
       const bound = caller.chatId ? store.resolveProject?.({ chat_id: caller.chatId }) : null;
-      if (bound) ids.add(bound.project_id);
+      if (bound && (!routed || bound.project_id === routed.projectId)) ids.add(bound.project_id);
       return ids;
     }
     for (const project of store.listProjects()) {
+      if (routed && project.project_id !== routed.projectId) continue;
       const members = store.listMembers?.(project.project_id) ?? [];
       if (members.some((member) => String(member.userid) === caller.userid)) ids.add(project.project_id);
       else if (caller.userid && store.isProjectAdmin?.(project.project_id, caller.userid)) ids.add(project.project_id);
@@ -447,7 +460,11 @@ function normalizeStatus(value, fallback = 'open') {
       return dir ? [physicalPath(dir)] : [];
     }
     const roots = [];
-    if (caller.sessionCwd) roots.push(caller.sessionCwd);
+    if (caller.sessionCwd && !caller.turn?.skillRun) roots.push(caller.sessionCwd);
+    if (caller.turn?.skillRun) {
+      if (caller.turn.cwd) roots.push(caller.turn.cwd);
+      roots.push(...(caller.turn.attachmentPaths ?? []));
+    }
     const ids = accessibleProjectIds(caller);
     for (const project of store.listProjects()) {
       if (ids !== null && !ids.has(project.project_id)) continue;
@@ -468,6 +485,12 @@ function normalizeStatus(value, fallback = 'open') {
     if (!roots.some((root) => isInsideRoot(root, physical))) {
       throw new Error(`权限不足：${label}不在当前会话授权范围内`);
     }
+  }
+
+  function assertInboundFile(caller, candidate) {
+    if (!caller.turn?.skillRun) return;
+    const physical = physicalPath(candidate, caller.sessionCwd ?? undefined);
+    if (!caller.turn.attachmentPaths?.includes(physical)) throw new Error('文件必须来自本段实际收到的附件');
   }
 
   function factsDeps() {
@@ -537,7 +560,7 @@ function normalizeStatus(value, fallback = 'open') {
 
   /** User ids the caller may look up: `null` means the whole directory (system admin). */
   function visibleUserIds(caller) {
-    if (caller.isSystemAdmin) return null;
+    if (caller.isSystemAdmin && !caller.turn?.skillRun) return null;
     const ids = new Set();
     for (const project of store.listProjects()) {
       if (!canAccessProject(caller, project.project_id)) continue;
@@ -551,8 +574,14 @@ function normalizeStatus(value, fallback = 'open') {
     return store.resolveUser(query);
   }
 
-  function requireDirectoryUser(query, label = '用户') {
+  function requireDirectoryUser(query, label = '用户', caller) {
     const result = resolveDirectoryUser(query);
+    if (caller?.turn?.skillRun) {
+      const visible = visibleUserIds(caller);
+      const matches = (result.ok ? [result.user] : result.candidates ?? []).filter((user) => visible.has(String(user.userid)));
+      if (matches.length === 1) return matches[0];
+      throw new Error(matches.length ? '当前项目内有多个同名成员，请提供 userid' : '当前项目内没有匹配成员');
+    }
     if (result.ok) return result.user;
     if (result.reason === 'ambiguous') {
       const names = result.candidates.map((user) => `${user.name || user.userid}(${user.userid})`).join('、');
@@ -561,15 +590,17 @@ function normalizeStatus(value, fallback = 'open') {
     throw new Error(`用户目录中没有${label}「${query}」，请先在控制台「用户管理」补充名称，或直接提供 userid`);
   }
 
-  function resolveMentions(args) {
+  function resolveMentions(args, caller) {
+    const allowed = caller?.turn?.skillRun ? visibleUserIds(caller) : null;
     const entries = [];
     const unresolved = [];
     for (const userid of stringList(args.mention_userids)) {
+      if (allowed && !allowed.has(userid)) throw new Error('仅可提及当前项目成员');
       const user = typeof store.getUser === 'function' ? store.getUser(userid) : null;
       entries.push({ userid, name: user?.name || '' });
     }
     for (const name of stringList(args.mention_names)) {
-      const result = resolveDirectoryUser(name);
+      const result = allowed ? { ok: true, user: requireDirectoryUser(name, '提及用户', caller) } : resolveDirectoryUser(name);
       if (result.ok) entries.push({ userid: result.user.userid, name: result.user.name || name });
       else if (result.reason === 'ambiguous') requireDirectoryUser(name, '提及用户');
       else {
@@ -634,19 +665,54 @@ function normalizeStatus(value, fallback = 'open') {
   }
 
   async function audited(name, rawArgs, context, execute) {
-    let args;
+    let args, turn, callId;
+    const sessionId = hostSessionId(context);
+    const active = () => {
+      if (turn?.assertActive) turn.assertActive();
+    };
     try {
       args = asArgs(rawArgs);
-      const result = await execute(args, context ?? {});
+      if (sessionId && getSessionTurn) turn = await getSessionTurn(sessionId);
+      if (deps.requireLiveTurn && (!turn || !(turn.sessionKey || turn.mode === 'schedule'))) {
+        throw new Error('权限不足：缺少正在执行的授权会话');
+      }
+      context = { ...context, [ACTIVE_TURN]: turn };
+      if (turn?.sessionKey || turn?.mode === 'schedule') {
+        context.session_key = turn.sessionKey ?? null;
+        context.sessionKey = turn.sessionKey ?? null;
+        context.actor = turn.userId ?? (turn.mode === 'schedule' ? 'patrol' : 'agent');
+        context.trace_id = turn.traceId ?? turn.trace_id ?? null;
+      }
+      active();
+      if (turn?.patrol?.skip) throw new Error('本次巡查窗口已处理');
+      if (deps.requireLiveTurn && (config?.automationEnabled !== false || turn?.mode === 'schedule') && !turn?.skillRun) {
+        throw new Error('本轮任务能力尚未加载');
+      }
+      if (turn?.mode === 'schedule' && ['bluebot_source_register', 'bluebot_fact_commit', 'bluebot_archive_material',
+          'bluebot_exception_decide', 'bluebot_wecom_send'].includes(name)) throw new Error('权限不足：无人值守会话不支持此操作');
+      if (turn?.skillRun) {
+        callId = context.callId ?? context.toolCallId ?? randomUUID();
+        turn.skillRun.beforeTool(name, args, callId);
+        const routedProject = turn.skillRun.segment.projectId;
+        if (turn.mode !== 'schedule' && routedProject && AUTO_WRITES.has(name)) {
+          const activeRules = store.getActiveRules(routedProject);
+          if (!activeRules) throw new Error('该项目尚未启用归档规则，可继续查询');
+          if (activeRules.rules?.automation?.auto_commit === false) throw new Error('该项目已暂停自动归档，可继续查询');
+        }
+        if (name === 'bluebot_wecom_send' && !config?.outboundSendEnabled) throw new Error('试点采用当前会话草稿，外发已关闭');
+      }
+      const result = await execute(args, context);
+      turn?.skillRun?.afterTool(name, args, result, callId);
       appendAudit(store, logger, 'tool.call', name, args, context, 'success', {
         result_ok: result?.ok !== false,
       });
       return result;
     } catch (error) {
       const message = toUserError(error);
+      if (callId) turn?.skillRun?.afterTool(name, args, { ok: false, error: message }, callId);
       appendAudit(store, logger, 'tool.call', name, args ?? rawArgs ?? {}, context, 'error', {
         error_code: error?.code ?? null,
-        error_message: message,
+        error_name: error?.name ?? 'Error',
       });
       logger?.warn?.('tools.call_failed', {
         ...contextMeta(context),
@@ -660,7 +726,7 @@ function normalizeStatus(value, fallback = 'open') {
 
   const tools = {
     bluebot_project_resolve(rawArgs, context = {}) {
-      return audited('bluebot_project_resolve', rawArgs, context, async (args) => {
+      return audited('bluebot_project_resolve', rawArgs, context, async (args, context) => {
         const caller = resolveCaller(context);
         const query = {
           name: optionalString(args, 'project_name'),
@@ -675,7 +741,7 @@ function normalizeStatus(value, fallback = 'open') {
     },
 
     bluebot_project_list(rawArgs, context = {}) {
-      return audited('bluebot_project_list', rawArgs, context, async () => {
+      return audited('bluebot_project_list', rawArgs, context, async (_args, context) => {
         const caller = resolveCaller(context);
         const list = store.listProjects()
           .filter((project) => canAccessProject(caller, project.project_id))
@@ -694,12 +760,25 @@ function normalizeStatus(value, fallback = 'open') {
     },
 
     bluebot_archive_material(rawArgs, context = {}) {
-      return audited('bluebot_archive_material', rawArgs, context, async (args) => {
+      return audited('bluebot_archive_material', rawArgs, context, async (args, context) => {
         const caller = resolveCaller(context);
         const projectId = requiredString(args, 'project_id', 'project_id');
         const sourcePath = requiredString(args, 'source_path', 'source_path');
         const project = store.getProject(projectId);
         if (!project) throw new Error('项目不存在');
+        if (caller.turn?.skillRun) {
+          requireProjectAccess(caller, projectId);
+          assertInboundFile(caller, sourcePath);
+          // The gateway stages incoming files outside project workspaces. Source registration
+          // admits this exact file, archives it once and checks generated-report fingerprints.
+          const registered = registerProjectSource(factsDeps(), {
+            projectId, kind: 'file', filePath: sourcePath, anchor: turnAnchor(caller.turn),
+            versionLabel: optionalString(args, 'version_tag'), origin: caller.sessionKey, author: caller.userid,
+            receivedAt: turnReceivedAt(caller.turn), sessionCwd: caller.sessionCwd, allowedRoots: callerFileRoots(caller),
+          });
+          if (!registered.source.archive_rel_path) throw new Error('报告产物仅可作为参考');
+          return { archive_rel_path: registered.source.archive_rel_path, size_bytes: registered.source.byte_length, sha256: registered.source.sha256 };
+        }
         assertProjectWriteAllowed(caller, projectId);
         assertFileWithinCallerRoots(caller, sourcePath, '附件来源');
         const projectDir = projectDirectory(projects, projectId, projectsRoot);
@@ -716,9 +795,18 @@ function normalizeStatus(value, fallback = 'open') {
     },
 
     bluebot_wecom_send(rawArgs, context = {}) {
-      return audited('bluebot_wecom_send', rawArgs, context, async (args) => {
+      return audited('bluebot_wecom_send', rawArgs, context, async (args, context) => {
         const caller = resolveCaller(context);
         const content = requiredString(args, 'content', 'content');
+        const routedProjectId = caller.turn?.skillRun?.segment.projectId;
+        if (routedProjectId) {
+          const project = requireProjectAccess(caller, routedProjectId);
+          if (!project.notify_enabled) throw new Error('当前项目已关闭通知');
+          if (!project.chat_id || args.project_id !== routedProjectId || args.project_name || args.target_name || args.target_userid ||
+              (args.chat_id && args.chat_id !== project.chat_id) || stringList(args.attachment_paths).length) {
+            throw new Error('本轮只允许向当前项目主群发送文字通知');
+          }
+        }
         const reqProjectId = optionalString(args, 'project_id');
         const reqProjectName = optionalString(args, 'project_name');
         const targetName = optionalString(args, 'target_name');
@@ -754,12 +842,14 @@ function normalizeStatus(value, fallback = 'open') {
         }
         for (const attachment of attachments) assertFileWithinCallerRoots(caller, attachment, '附件');
 
-        const mentions = resolveMentions(args);
+        const mentions = resolveMentions(args, caller);
+        caller.turn?.skillRun?.observeSendStart();
         const result = await channel.sendMessage(chatId, content, {
           mentionUserids: mentions.entries.map((entry) => entry.userid).filter(Boolean),
           mentions: mentions.entries,
           sessionKey: caller.sessionKey ?? context.session_key ?? context.sessionKey,
         });
+        if (caller.turn?.skillRun && result?.ok !== true && result?.ok !== false) throw new Error('发送接口没有返回确认结果');
         if (result?.ok === false) {
           return {
             ok: false,
@@ -773,6 +863,7 @@ function normalizeStatus(value, fallback = 'open') {
         }
         if (attachments.length) {
           if (typeof channel.sendAttachments !== 'function') throw new Error('附件发送未配置');
+          context[ACTIVE_TURN]?.assertActive?.();
           await channel.sendAttachments(chatId, attachments, { sessionKey: caller.sessionKey ?? context.session_key ?? context.sessionKey });
         }
         return {
@@ -788,11 +879,12 @@ function normalizeStatus(value, fallback = 'open') {
     },
 
     bluebot_todo_upsert(rawArgs, context = {}) {
-      return audited('bluebot_todo_upsert', rawArgs, context, async (args) => {
+      return audited('bluebot_todo_upsert', rawArgs, context, async (args, context) => {
         const caller = resolveCaller(context);
         const projectId = requiredString(args, 'project_id', 'project_id');
         const title = requiredString(args, 'title', 'title');
         if (!store.getProject(projectId)) throw new Error('项目不存在');
+        if (caller.turn?.skillRun) requireProjectAccess(caller, projectId);
         const sourceKey = optionalString(args, 'source_key');
         if (caller.mode === 'schedule') {
           requireProjectAccess(caller, projectId);
@@ -802,6 +894,7 @@ function normalizeStatus(value, fallback = 'open') {
           }
           if (normalizeStatus(args.status, 'open') !== 'open') throw new Error('权限不足：无人值守会话仅可创建 open 跟进项');
           const existing = store.getTodoBySourceKey(projectId, sourceKey);
+          if (existing) return { id: existing.id, status: existing.status, source_key: existing.source_key, synced_to_wecom: false };
           const todo = store.upsertTodo({
             id: existing?.id,
             project_id: projectId,
@@ -812,11 +905,18 @@ function normalizeStatus(value, fallback = 'open') {
           });
           return { id: todo.id, status: todo.status, source_key: todo.source_key, synced_to_wecom: false };
         }
-        assertProjectWriteAllowed(caller, projectId);
+        if (caller.turn?.skillRun) {
+          if (!sourceKey || args.todo_id != null || optionalString(args, 'assignee_userid') || optionalString(args, 'assignee_name') ||
+              optionalString(args, 'due_at') || normalizeStatus(args.status, 'open') !== 'open') {
+            throw new Error('承诺字段须登记来源后提交裁决，跟进项须带来源键');
+          }
+          const prior = store.getTodoBySourceKey(projectId, sourceKey);
+          if (prior) return { id: prior.id, status: prior.status, source_key: prior.source_key, synced_to_wecom: Boolean(prior.wecom_todo_id) };
+        } else assertProjectWriteAllowed(caller, projectId);
         const existingBySource = sourceKey ? store.getTodoBySourceKey(projectId, sourceKey) : null;
         const requestedTodoId = existingBySource || args.todo_id === undefined || args.todo_id === null ? null : Number(args.todo_id);
         if (requestedTodoId !== null && (!Number.isInteger(requestedTodoId) || requestedTodoId <= 0)) throw new TypeError('todo_id 必须是正整数');
-        if (requestedTodoId !== null && !store.getTodo(requestedTodoId)) throw new Error('待办不存在');
+        if (requestedTodoId !== null && store.getTodo(requestedTodoId)?.project_id !== projectId) throw new Error('当前项目内没有该待办');
         const todoId = existingBySource?.id ?? requestedTodoId;
         const assigneeName = optionalString(args, 'assignee_name');
         const assigneeUserid = optionalString(args, 'assignee_userid')
@@ -837,6 +937,7 @@ function normalizeStatus(value, fallback = 'open') {
           if (synced && synced.ok !== false) {
             syncedToWecom = true;
             const wecomTodoId = synced.wecom_todo_id ?? synced.wecomTodoId ?? synced.id;
+            context[ACTIVE_TURN]?.assertActive?.();
             if (wecomTodoId) todo = store.updateTodo(todo.id, { wecom_todo_id: wecomTodoId });
           }
         }
@@ -851,7 +952,7 @@ function normalizeStatus(value, fallback = 'open') {
     },
 
     bluebot_source_register(rawArgs, context = {}) {
-      return audited('bluebot_source_register', rawArgs, context, async (args) => {
+      return audited('bluebot_source_register', rawArgs, context, async (args, context) => {
         const caller = resolveCaller(context);
         const projectId = requiredString(args, 'project_id', 'project_id');
         requireProjectAccess(caller, projectId);
@@ -859,12 +960,15 @@ function normalizeStatus(value, fallback = 'open') {
         if (!['text', 'quote', 'file'].includes(kind)) throw new TypeError('kind 只能是 text、quote 或 file');
         const nowValue = typeof deps.now === 'function' ? deps.now() : deps.now ?? new Date();
         const nowIso = new Date(nowValue).toISOString();
-        const turn = await sessionTurn(caller);
+        const turn = caller.turn ?? await sessionTurn(caller);
+        turn?.assertActive?.();
         const receivedAt = turnReceivedAt(turn, nowIso);
-        const anchor = optionalString(args, 'anchor') ?? turnAnchor(turn, `turn:${nowIso}`);
+        const anchor = turn?.skillRun ? turnAnchor(turn, undefined) : optionalString(args, 'anchor') ?? turnAnchor(turn, `turn:${nowIso}`);
+        if (turn?.skillRun && !anchor) throw new Error('本轮来源缺少可核对出处');
         if (kind === 'file') {
           const filePath = requiredString(args, 'file_path', 'file_path');
           assertFileWithinCallerRoots(caller, filePath, '来源文件');
+          assertInboundFile(caller, filePath);
           return registerProjectSource(factsDeps(), {
             projectId,
             kind,
@@ -899,42 +1003,50 @@ function normalizeStatus(value, fallback = 'open') {
     },
 
     bluebot_fact_commit(rawArgs, context = {}) {
-      return audited('bluebot_fact_commit', rawArgs, context, async (args) => {
+      return audited('bluebot_fact_commit', rawArgs, context, async (args, context) => {
         const caller = resolveCaller(context);
         const projectId = requiredString(args, 'project_id', 'project_id');
         requireProjectAccess(caller, projectId);
         const sourceId = requiredString(args, 'source_id', 'source_id');
         if (!Array.isArray(args.candidates) || args.candidates.length === 0) throw new TypeError('candidates 必须是非空数组');
         if (args.candidates.length > 50) throw new TypeError('candidates 不能超过 50 条');
+        const candidates = caller.turn?.skillRun ? args.candidates.map((item) => {
+          // A claimed locator may not replace the trusted message/file recorded for this segment.
+          if (!item || typeof item !== 'object' || Array.isArray(item)) return item;
+          const { anchor, anchor_id, anchorId, ...candidate } = item;
+          return candidate;
+        }) : args.candidates;
         return commitProjectFacts(factsDeps(), {
           projectId,
           sourceId,
-          candidates: args.candidates,
+          candidates,
           actor: caller.userid ?? (caller.mode === 'schedule' ? 'patrol' : 'agent'),
         });
       });
     },
 
     bluebot_project_review(rawArgs, context = {}) {
-      return audited('bluebot_project_review', rawArgs, context, async (args) => {
+      return audited('bluebot_project_review', rawArgs, context, async (args, context) => {
         const caller = resolveCaller(context);
         const projectId = requiredString(args, 'project_id', 'project_id');
         requireProjectAccess(caller, projectId);
         return reviewProjectSnapshot(factsDeps(), {
           projectId,
           since: optionalString(args, 'since'),
+          ...(caller.turn?.patrol ? { kind: caller.turn.patrol.kind, runId: caller.turn.patrol.runId } : {}),
         });
       });
     },
 
     bluebot_exception_decide(rawArgs, context = {}) {
-      return audited('bluebot_exception_decide', rawArgs, context, async (args) => {
+      return audited('bluebot_exception_decide', rawArgs, context, async (args, context) => {
         const caller = resolveCaller(context);
         if (caller.mode === 'schedule') throw new Error('权限不足：无人值守会话不可裁决');
         if (!caller.hasIdentity) throw new Error('权限不足：无法确认当前会话身份');
         const exceptionId = requiredString(args, 'exception_id', 'exception_id');
         const exception = store.getException(exceptionId);
         if (!exception) throw new Error('待裁决项不存在');
+        if (caller.turn?.skillRun) requireProjectAccess(caller, exception.project_id);
         const isProjectAdmin = Boolean(caller.userid && store.isProjectAdmin?.(exception.project_id, caller.userid));
         if (!caller.isSystemAdmin && !isProjectAdmin) throw new Error('权限不足：仅系统管理员或该项目管理员可裁决');
         return decideProjectException(factsDeps(), {
@@ -947,7 +1059,7 @@ function normalizeStatus(value, fallback = 'open') {
     },
 
     bluebot_report_save(rawArgs, context = {}) {
-      return audited('bluebot_report_save', rawArgs, context, async (args) => {
+      return audited('bluebot_report_save', rawArgs, context, async (args, context) => {
         const caller = resolveCaller(context);
         const projectId = requiredString(args, 'project_id', 'project_id');
         requireProjectAccess(caller, projectId);
@@ -955,7 +1067,9 @@ function normalizeStatus(value, fallback = 'open') {
         if (content.length > 20000) throw new TypeError('content 不能超过 20000 字');
         const kind = requiredString(args, 'kind', 'kind');
         const windowKey = requiredString(args, 'window_key', 'window_key');
-        let runId = context.patrol?.runId
+        if (caller.turn?.mode === 'schedule' && (!caller.turn.patrol?.runId || caller.turn.patrol.kind !== kind ||
+            caller.turn.patrol.windowKey !== windowKey)) throw new Error('当前巡查运行与报告窗口不符');
+        let runId = caller.turn?.patrol?.runId ?? context.patrol?.runId
           ?? context.scope?.patrol?.runId
           ?? context.patrol_run_id
           ?? context.runId
@@ -970,6 +1084,7 @@ function normalizeStatus(value, fallback = 'open') {
           windowKey,
           content,
           cursorAfter: optionalString(args, 'cursor_after'),
+          assertActive: caller.turn?.assertActive,
           runId,
           actor: caller.userid ?? (caller.mode === 'schedule' ? 'patrol' : 'agent'),
         });
@@ -977,28 +1092,28 @@ function normalizeStatus(value, fallback = 'open') {
     },
 
     bluebot_todo_list(rawArgs, context = {}) {
-      return audited('bluebot_todo_list', rawArgs, context, async (args) => {
+      return audited('bluebot_todo_list', rawArgs, context, async (args, context) => {
         const caller = resolveCaller(context);
         const filters = {};
         const projectId = optionalString(args, 'project_id');
         const assignee = optionalString(args, 'assignee_userid')
-          ?? (optionalString(args, 'assignee_name') ? requireDirectoryUser(args.assignee_name, '负责人').userid : undefined);
+          ?? (optionalString(args, 'assignee_name') ? requireDirectoryUser(args.assignee_name, '负责人', caller).userid : undefined);
         const status = optionalString(args, 'status');
         if (projectId) filters.project_id = projectId;
         if (assignee) filters.assignee_userid = assignee;
         if (status) filters.status = status;
         const todos = store.listTodos(filters)
-          .filter((todo) => !todo.project_id || canAccessProject(caller, todo.project_id));
+          .filter((todo) => todo.project_id ? canAccessProject(caller, todo.project_id) : !caller.turn?.skillRun && caller.hasIdentity);
         return { todos: todos.map(todoSummary) };
       });
     },
 
     bluebot_user_resolve(rawArgs, context = {}) {
-      return audited('bluebot_user_resolve', rawArgs, context, async (args) => {
+      return audited('bluebot_user_resolve', rawArgs, context, async (args, context) => {
         const caller = resolveCaller(context);
         if (!caller.hasIdentity) throw new Error('权限不足：无法确认当前会话身份');
         const visible = visibleUserIds(caller);
-        const view = (user) => userView(user, caller.isSystemAdmin);
+        const view = (user) => userView(user, caller.isSystemAdmin && caller.mode !== 'group');
         const query = optionalString(args, 'name') ?? optionalString(args, 'userid') ?? optionalString(args, 'query');
         if (!query) {
           const users = (typeof store.listUsers === 'function' ? store.listUsers() : [])

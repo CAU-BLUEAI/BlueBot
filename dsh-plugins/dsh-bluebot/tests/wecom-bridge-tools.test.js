@@ -138,6 +138,7 @@ function setupBridge(overrides = {}) {
   const projectsRoot = overrides.projectsRoot ?? fs.mkdtempSync(path.join(os.tmpdir(), 'bluebot-bridge-projects-'));
   const projects = { ...projectFs, projectsRoot };
   const config = {
+    automationEnabled: false, // This suite also exercises the migration fallback.
     allowedUsers: ['alice'],
     adminUsers: ['admin'],
     maxConcurrency: 2,

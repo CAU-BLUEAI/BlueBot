@@ -1,7 +1,8 @@
 # BlueBot 产品需求文档（PRD）
 
 > **v0.5 产品规格 · 2026-12-11。** 本轮开发覆盖聊天投喂、上下文切换、限时执行、增量校订及 Skill 执行验证。v0.5 表示本文档与配套 Skill 的迭代，插件发布版本单独编号。
-> **已安装版本（据交接记录）** · `dsh-bluebot@0.1.23`、`dsh-quick-config@0.1.2`，运行在独立 DSH `0.2.2-rc.2`。以下“要求”与“目标”用于验收。实际结果与待测项汇总在[当前状态](CURRENT_STATE.md)。
+> **本轮发布** · `dsh-bluebot@0.2.0`。宿主实测与现场待验项见[发布验证](memory/results/2026-12-11-automation-runtime.md)。
+> **上一版现场安装记录** · `dsh-bluebot@0.1.23`、`dsh-quick-config@0.1.2`，运行在独立 DSH `0.2.2-rc.2`。以下“要求”与“目标”用于验收。实际结果与待测项汇总在[当前状态](CURRENT_STATE.md)。
 > **依据** · [决策记录](memory/decisions.md)、[P2–P5 实现与临时实例验证](memory/results/2026-12-10-p2-p5-implementation.md)、[0.1.23 变更记录](memory/results/2026-12-10-disable-all-approvals.md)。
 
 ## 1. 产品概述

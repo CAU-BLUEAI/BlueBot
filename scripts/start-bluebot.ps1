@@ -29,10 +29,10 @@
     仅绑定 127.0.0.1，不开放局域网访问。
 
 .PARAMETER DshHome
-    隔离 DSH_HOME，默认 E:\AI\Coding\Projects\BlueBot\runtime\dsh-home。
+    隔离 DSH_HOME，默认当前工程的 runtime\dsh-home。
 
 .PARAMETER ProgramBody
-    独立程序体目录，默认 E:\AI\Coding\Projects\BlueBot\runtime\dsh-program。
+    独立程序体目录，默认当前工程的 runtime\dsh-program。
 
 .PARAMETER PatchFile
     叠加的用户层补丁，默认 <repo>\profile\patches\bluebot.patch.yml。
@@ -57,8 +57,8 @@ param(
     [int]$Port = 3090,
     [string]$LanIp = '',
     [switch]$LoopbackOnly,
-    [string]$DshHome = 'E:\AI\Coding\Projects\BlueBot\runtime\dsh-home',
-    [string]$ProgramBody = 'E:\AI\Coding\Projects\BlueBot\runtime\dsh-program',
+    [string]$DshHome = '',
+    [string]$ProgramBody = '',
     [string]$PatchFile = '',
     [switch]$InitProgramBody,
     [switch]$OpenBrowser,
@@ -123,6 +123,12 @@ Write-Host '==== BlueBot start ===='
 Write-Host ("[start] repo        {0}" -f $repoRoot)
 
 # ── 1. 路径隔离 ──────────────────────────────────────────────────────────────
+if ([string]::IsNullOrWhiteSpace($DshHome)) {
+    $DshHome = Join-Path $RepoRoot 'runtime\dsh-home'
+}
+if ([string]::IsNullOrWhiteSpace($ProgramBody)) {
+    $ProgramBody = Join-Path $RepoRoot 'runtime\dsh-program'
+}
 $DshHome = Get-NormalizedPath $DshHome
 $ProgramBody = Get-NormalizedPath $ProgramBody
 if ([string]::IsNullOrWhiteSpace($PatchFile)) {

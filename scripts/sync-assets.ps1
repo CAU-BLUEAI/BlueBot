@@ -13,7 +13,7 @@
         office-doc-extract、或运行期新增的 Skill）保持原样，不删除、不改写。
 
 .PARAMETER DshHome
-    BlueBot 的隔离 DSH_HOME。默认 E:\AI\Coding\Projects\BlueBot\runtime\dsh-home。
+    BlueBot 的隔离 DSH_HOME。默认当前工程的 runtime\dsh-home。
     允许覆盖，但会被校验：不得指向 $env:USERPROFILE\.dsh 或其子目录。
 
 .PARAMETER RuntimeRoot
@@ -27,7 +27,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$DshHome = 'E:\AI\Coding\Projects\BlueBot\runtime\dsh-home',
+    [string]$DshHome = '',
     [string]$RuntimeRoot = '',
     [string]$RepoRoot = ''
 )
@@ -75,6 +75,9 @@ if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
 }
 $RepoRoot = Get-NormalizedPath $RepoRoot
 
+if ([string]::IsNullOrWhiteSpace($DshHome)) {
+    $DshHome = Join-Path $RepoRoot 'runtime\dsh-home'
+}
 $DshHome = Get-NormalizedPath $DshHome
 if ([string]::IsNullOrWhiteSpace($RuntimeRoot)) {
     $RuntimeRoot = Split-Path -Parent $DshHome

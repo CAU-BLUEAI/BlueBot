@@ -5,7 +5,9 @@ import os from 'node:os';
 
 import { ConfigError, parseUserList, sanitizeConfigForDisplay } from './config.js';
 import { normalizeRules } from './rules.js';
-import { initializeProject, isPathWithinRoot, readLedger } from './projects.js';
+import { listProjectIntake } from './chat-intake.js';
+import { initializeProject, isPathWithinRoot, readLedger, resolveProjectDir } from './projects.js';
+import { readOverview } from './overview.js';
 
 export const ROUTE_PREFIX = '/dsh-bluebot/api';
 const MAX_BODY = 1024 * 1024;
@@ -1051,6 +1053,61 @@ export function createBlueBotApiHandler(deps = {}) {
       sendJson(res, 200, { ok: true, review });
       return true;
     }
+    if (seg.length === 3 && seg[2] === 'overview' && req.method === 'GET') {
+      if (!store.getProject(id)) { sendJson(res, 404, fail('PROJECT_NOT_FOUND', '项目不存在')); return true; }
+      const current = readOverview(store, id, resolveProjectDir(root, id));
+      const recentRuns = store.listPatrolRuns(id, { limit: 10 }).map((run) => ({
+        id: run.run_id, kind: run.kind, window: run.window_key, status: run.status,
+        startedAt: run.started_at, finishedAt: run.finished_at,
+        revision: Number.isSafeInteger(run.summary.overview_revision) ? run.summary.overview_revision : null,
+      }));
+      sendJson(res, 200, { ok: true, current_overview: current, recent_runs: recentRuns });
+      return true;
+    }
+    if (seg.length === 4 && seg[2] === 'overview' && seg[3] === 'restore' && req.method === 'POST') {
+      if (!store.getProject(id)) { sendJson(res, 404, fail('PROJECT_NOT_FOUND', '项目不存在')); return true; }
+      const body = await readBody(req);
+      const expectedRevision = body.ok && body.value.expectedRevision;
+      if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1) {
+        sendJson(res, 400, fail('OVERVIEW_REVISION_REQUIRED', '请提供当前显示的概览版本'));
+        return true;
+      }
+      if (typeof deps.facts?.restoreOverview !== 'function') {
+        sendJson(res, 503, fail('FACTS_UNAVAILABLE', '事实服务不可用'));
+        return true;
+      }
+      try {
+        const restored = await deps.facts.restoreOverview({ projectId: id, expectedRevision, actor: 'console' });
+        sendJson(res, 200, { ok: true, restored });
+      } catch (error) {
+        if (error?.code !== 'OVERVIEW_CONFLICT') throw error;
+        sendJson(res, 409, fail(error.code, error.message));
+      }
+      return true;
+    }
+    if (seg.length === 3 && seg[2] === 'intake' && req.method === 'GET') {
+      if (!store.getProject(id)) { sendJson(res, 404, fail('PROJECT_NOT_FOUND', '项目不存在')); return true; }
+      const items = listProjectIntake(store, id, 20);
+      sendJson(res, 200, { ok: true, items });
+      return true;
+    }
+    if (seg.length === 4 && seg[2] === 'sources' && req.method === 'GET') {
+      const sourceId = safeDecode(seg[3]);
+      const source = sourceId && store.getProject(id) && store.getSource(sourceId);
+      if (!source || source.project_id !== id) {
+        sendJson(res, 404, fail('SOURCE_NOT_FOUND', '项目中没有这条来源'));
+        return true;
+      }
+      sendJson(res, 200, { ok: true, source: {
+        id: source.source_id,
+        kind: source.kind,
+        status: source.status,
+        receivedAt: source.received_at,
+        anchor: source.anchor,
+        excerpt: (source.excerpt || '').slice(0, 200),
+      } });
+      return true;
+    }
     if (seg.length === 3 && seg[2] === 'reports' && req.method === 'GET') {
       if (!store.getProject(id)) { sendJson(res, 404, fail('PROJECT_NOT_FOUND', '项目不存在')); return true; }
       const projectDir = path.resolve(root, id);
@@ -1110,7 +1167,7 @@ export function createBlueBotApiHandler(deps = {}) {
         return true;
       }
       const note = parsed.value.note === undefined ? undefined : String(parsed.value.note);
-      const result = await deps.facts.decideException(deps.factsDeps ?? { store }, { exceptionId: id, decision, actor: 'console', note });
+      const result = await deps.facts.decideException({ exceptionId: id, decision, actor: 'console', note });
       const exception = result?.exception ?? (typeof store.getException === 'function' ? store.getException(id) : null);
       if (!exception) { sendJson(res, 404, fail('EXCEPTION_NOT_FOUND', '待裁决项不存在')); return true; }
       if (result?.updated === false || exception.status === 'open') {
@@ -1257,17 +1314,17 @@ export function createBlueBotApiHandler(deps = {}) {
 
   async function audit(req, res, url) {
     const store = requireStore();
-    const offset = Math.max(0, Number(url.searchParams.get('offset') || 0) || 0);
-    const limit = Math.min(200, Math.max(1, Number(url.searchParams.get('limit') || 50) || 50));
-    let rows = store.listAuditLogs({
-      event: url.searchParams.get('event') ?? undefined,
-      sessionKey: url.searchParams.get('session') ?? undefined,
+    const offset = Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, Number.parseInt(url.searchParams.get('offset'), 10) || 0));
+    const limit = Math.min(200, Math.max(1, Number.parseInt(url.searchParams.get('limit'), 10) || 50));
+    const { rows, total } = store.listAuditPage({
+      event: url.searchParams.get('event'),
+      sessionKey: url.searchParams.get('session'),
+      level: url.searchParams.get('level')?.toUpperCase(),
+      tool: url.searchParams.get('tool') || url.searchParams.get('toolName'),
+      traceId: url.searchParams.get('trace'),
+      limit, offset,
     });
-    const level = url.searchParams.get('level');
-    const tool = url.searchParams.get('tool') ?? url.searchParams.get('toolName');
-    if (level) rows = rows.filter((row) => String(row.level).toLowerCase() === level.toLowerCase());
-    if (tool) rows = rows.filter((row) => row.tool_name === tool);
-    sendJson(res, 200, { ok: true, audit: rows.slice(offset, offset + limit).map((row) => redact(row)), total: rows.length, offset, limit });
+    sendJson(res, 200, { ok: true, audit: rows.map((row) => redact(row)), total, offset, limit });
   }
   return async function handler(req, res) {
     try {
