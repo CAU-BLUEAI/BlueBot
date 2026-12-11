@@ -8,6 +8,7 @@
  */
 import path from 'node:path';
 
+import { createSkillRun } from './skill-runtime.js';
 import { patrolWindowKey } from './rules.js';
 import { physicalPath } from './tool-scope.js';
 
@@ -105,6 +106,7 @@ export function createPatrolController({
   const sessions = new Map();
   const handles = new Map();
   const runs = new Map();
+  const pendingSetup = new Map();
   const unsubscribers = [];
   let stopped = false;
 
@@ -175,6 +177,24 @@ export function createPatrolController({
     return agent;
   }
 
+  function patrolSkill(projectId, kind, runId, emit) {
+    const home = config?.dshHome ?? path.resolve(import.meta.dirname, '../../../runtime/dsh-home');
+    return createSkillRun({ skillsRoot: path.join(home, 'skills'),
+      segment: { id: kind, route: 'project', intent: 'patrol', projectId, readOnly: false }, traceId: runId, emit });
+  }
+
+  async function findTask(title) {
+    let offset = 0;
+    while (true) {
+      const page = await scheduleService.list({ active: true, limit: 500, offset });
+      const items = Array.isArray(page?.items) ? page.items : Array.isArray(page) ? page : [];
+      const existing = items.find((item) => item.title === title);
+      if (existing) return existing;
+      offset += items.length;
+      if (!items.length || !Number.isFinite(page.total) || offset >= page.total) return null;
+    }
+  }
+
   async function ensureTask({ projectId, kind, rules, sessionId }) {
     const title = taskTitle(kind, projectId);
     const timing = timingFor(kind, rules);
@@ -185,23 +205,26 @@ export function createPatrolController({
     if (typeof scheduleService?.list !== 'function' || typeof scheduleService?.create !== 'function') {
       throw new Error('DSH 未提供定时任务服务');
     }
-    const listed = await scheduleService.list({ active: true });
-    const items = Array.isArray(listed?.items) ? listed.items : Array.isArray(listed) ? listed : [];
-    const existing = items.find((item) => String(item?.title ?? '').trim() === title);
+    const skill = patrolSkill(projectId, kind, null);
+    if (skill.missing.length) throw new Error('巡查技能缺失，无法准备定时任务');
+    const prompt = patrolPrompt(kind, projectId) + '\n\n' + skill.instructions;
+    const existing = await findTask(title);
     if (existing) {
-      if (!timingMatches(existing, timing)) {
-        logger?.info?.('patrol.task_timing_mismatch', {
-          project_id: projectId,
-          kind,
-          task_id: String(existing.id ?? ''),
-          expected: (timing.daily ?? timing.weekly).time + ' ' + (timing.daily ?? timing.weekly).time_zone,
-        });
+      if (existing.target?.sessionId && existing.target.sessionId !== sessionId)
+        throw new Error('同名定时任务属于其他会话');
+      const patch = {};
+      if (existing.prompt !== prompt) patch.prompt = prompt;
+      if (!timingMatches(existing, timing)) patch.timing = timing;
+      if (Object.keys(patch).length) {
+        const edited = await scheduleService.edit({ id: existing.id, action: 'update', patch,
+          expectedUpdatedAt: existing.updatedAt ?? null });
+        if (edited?.ok === false) throw new Error('定时任务版本冲突，请稍后重新同步');
       }
       return { taskId: existing.id ?? null, sessionId };
     }
     const created = await scheduleService.create({
       title,
-      prompt: patrolPrompt(kind, projectId),
+      prompt,
       timing,
       target: { kind: 'session', sessionId },
     });
@@ -209,7 +232,16 @@ export function createPatrolController({
     return { taskId: created?.id ?? null, sessionId };
   }
 
-  async function ensureProject(projectId) {
+  function ensureProject(projectId) {
+    // Startup and rule edits may request the same project at once. The second
+    // request re-reads current rules after the first registers its tasks.
+    const prior = pendingSetup.get(projectId) ?? Promise.resolve();
+    const task = prior.catch(() => {}).then(() => stopped ? { skipped: 'stopped' } : syncProject(projectId));
+    pendingSetup.set(projectId, task);
+    return task.finally(() => { if (pendingSetup.get(projectId) === task) pendingSetup.delete(projectId); });
+  }
+
+  async function syncProject(projectId) {
     const project = String(projectId ?? '').trim();
     if (!project) return { skipped: 'no-active-rules' };
     const record = typeof store.getActiveRules === 'function' ? store.getActiveRules(project) : null;
@@ -242,7 +274,7 @@ export function createPatrolController({
     return ensureAgent(record.projectId, record.kind, id);
   }
 
-  function beginTurn(sessionId) {
+  function beginTurn(sessionId, scheduledText) {
     const id = String(sessionId ?? '');
     const record = sessions.get(id);
     if (!record) {
@@ -262,11 +294,24 @@ export function createPatrolController({
     });
     const runId = started?.run?.run_id ?? null;
     const skip = started?.alreadySucceeded === true;
+    // A stale-rule attempt is rejected at publication. A new native delivery
+    // of that window reuses its frozen input page under the current rule set.
+    if (!skip && runId && started.run.rule_version !== active?.version && Number.isInteger(active?.version)) {
+      store.db.prepare("UPDATE patrol_runs SET rule_version=? WHERE run_id=? AND status='running'").run(active.version, runId);
+    }
+    const skillRun = skip ? null : patrolSkill(record.projectId, record.kind, runId,
+      (event, fields) => {
+        store.appendAudit({ event, trace_id: runId, session_key: id, source: 'patrol', decision: 'observed', details: fields });
+        logger?.info?.(event, fields);
+      });
+    if (skillRun && !skillRun.missing.length && typeof scheduledText === 'string' &&
+        scheduledText.includes(skillRun.instructions)) skillRun.markLoaded();
     const physical = skip ? null : physicalPath(cwd);
     const scope = {
       sessionKey: null,
       sessionId: id,
       mode: 'schedule',
+      skillRun,
       userId: null,
       chatId: null,
       isSystemAdmin: false,
@@ -305,13 +350,14 @@ export function createPatrolController({
     for (const off of unsubscribers.splice(0)) {
       try { off(); } catch {}
     }
+    await Promise.allSettled([...pendingSetup.values()]);
     for (const [sessionId, handle] of [...handles]) {
       handles.delete(sessionId);
       if (handle && typeof handle.dispose === 'function') {
         try { await handle.dispose(); } catch {}
       }
     }
-    for (const sessionId of runs.keys()) bridge.sessionScopes.delete(sessionId);
+    for (const sessionId of runs.keys()) endTurn(sessionId, 'stopped');
     sessions.clear();
     runs.clear();
   }

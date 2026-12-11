@@ -225,6 +225,7 @@ test('facts: material versions publish newer, reject older, and adjudicate unkno
   assert.equal(current.status, 'confirmed');
   assert.equal(current.value.version, '2.0');
   const exception = ctx.store.getException(adjudicate.results[0].exception_id);
+  assert.equal(exception.current_value.version, '2.0');
   assert.deepEqual(exception.proposed_value, adjudicate.results[0].exception.proposed_value);
 });
 

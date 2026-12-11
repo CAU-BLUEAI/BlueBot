@@ -121,3 +121,13 @@ test('rules: term normalization is longest-first and respects whole-word boundar
 function invalidFieldList() {
   return ['observation', 'not_a_field'];
 }
+
+test('project automation switches are optional, independent and strictly boolean', () => {
+  const rules = normalizeRules({ ...DEFAULT_RULES, automation: { auto_commit: false } });
+  assert.deepEqual(rules.automation, { auto_commit: false });
+  assert.ok(Object.isFrozen(rules.automation));
+  assert.equal(normalizeRules(DEFAULT_RULES).automation, undefined);
+  for (const automation of [null, [], { auto_commit: 'false' }, { publish: true }]) {
+    assert.throws(() => normalizeRules({ ...DEFAULT_RULES, automation }), RulesError);
+  }
+});

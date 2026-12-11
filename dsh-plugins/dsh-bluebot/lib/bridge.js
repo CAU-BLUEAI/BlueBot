@@ -5,6 +5,10 @@ import path from 'node:path';
 import { ApprovalCoordinator } from './approvals.js';
 import { enforceSessionPolicy } from './session-policy.js';
 import { classifyScopedToolCall, physicalPath } from './tool-scope.js';
+import { ChatIntake } from './chat-intake.js';
+import { mayRouteProject, isIntakeStatusQuery } from './chat-routing.js';
+import { handleRoutedTurn, processDeferredSegment } from './chat-execution.js';
+import { TurnBudget } from './turn-budget.js';
 import { normalizeInboundFrame } from './wecom.js';
 
 const DEFAULT_STREAM_INTERVAL_MS = 1_500;
@@ -77,6 +81,8 @@ export class BlueBotBridge {
 
     this.config = config ?? {};
     this.store = store;
+    this.chatIntake = this.config.automationEnabled === false ? null : new ChatIntake(store);
+    this.onWorkDeferred = options.onWorkDeferred;
     this.projects = projects;
     this.channel = channel;
     this.agentHost = agentHost;
@@ -90,7 +96,7 @@ export class BlueBotBridge {
     this.sessionPrimaryChats = new Map();
     this.injectedContextFingerprints = new Map();
     this.scheduleTurns = new Map();
-    this.patrolSchedulePending = new Set();
+    this.patrolSchedulePending = new Map();
     this.patrolTurns = new Set();
     this.sessionTurns = new Map();
     this.sessionScopes = new Map();
@@ -220,16 +226,43 @@ export class BlueBotBridge {
     // a console turn in the same session must not open a patrol run.
     if (ev.type === 'agent/inbox/spliced') {
       const inserted = Array.isArray(ev.data?.inserted) ? ev.data.inserted : [];
-      if (inserted.some((message) => cleanText(message?.source?.kind) === 'schedule')) {
-        this.patrolSchedulePending.add(sessionId);
+      const scheduled = inserted.filter((message) => cleanText(message?.source?.kind) === 'schedule');
+      if (scheduled.length) {
+        const text = scheduled.flatMap((message) => {
+          const content = message.content ?? message.message?.content;
+          if (typeof content === 'string') return [content];
+          return Array.isArray(content) ? content.filter((b) => b?.type === 'text').map((b) => b.text) : [];
+        }).join('\n');
+        this.patrolSchedulePending.set(sessionId, text);
       }
       return;
     }
     if (ev.type === 'turn/start') {
+      const delivered = this.patrolSchedulePending.get(sessionId);
       if (!this.patrolSchedulePending.delete(sessionId)) return;
       try {
-        controller.beginTurn(sessionId);
+        const scope = controller.beginTurn(sessionId, delivered);
+        if (!scope) return;
         this.patrolTurns.add(sessionId);
+        scope.turnNumber = ev.data?.turn;
+        const cancel = () => {
+          const agent = this.agentGates.get(sessionId)?.agent;
+          try { Promise.resolve(agent?.cancel?.({ kind: 'user' })).catch(() => {}); } catch {}
+        };
+        if (scope.patrol?.skip) {
+          cancel();
+          return;
+        }
+        scope.budget = new TurnBudget('patrol', this.config, (reason) => {
+          this._audit('watchdog.stop', reason, { details: { project_id: scope.projectIds?.[0] } });
+          if (this.sessionScopes.get(sessionId) !== scope) return;
+          this.patrolTurns.delete(sessionId);
+          try { controller.endTurn(sessionId, reason); } finally { cancel(); }
+        });
+        scope.assertActive = () => {
+          scope.budget.assertActive();
+          if (this.sessionScopes.get(sessionId) !== scope || this.closed) throw new Error('巡查已结束');
+        };
       } catch (error) {
         this.logger?.error?.('bridge.patrol_begin_failed', {
           error_name: error?.name ?? 'Error',
@@ -238,7 +271,11 @@ export class BlueBotBridge {
       }
       return;
     }
+    const scope = this.sessionScopes.get(sessionId);
+    if (ev.data?.turn != null && scope?.turnNumber != null && ev.data.turn !== scope.turnNumber) return;
+    this._observeScopeEvent(scope, ev);
     if (ev.type !== 'turn/end') return;
+    scope?.budget?.clear();
     this.patrolSchedulePending.delete(sessionId);
     if (!this.patrolTurns.delete(sessionId)) return;
     const reason = cleanText(ev.data?.reason?.kind ?? ev.data?.reason) || null;
@@ -317,7 +354,10 @@ export class BlueBotBridge {
       });
     if (this.closed) return { handled: false, error: 'BlueBot 正在关闭' };
     if (!message.sessionKey) throw new TypeError('无法解析消息会话');
-    if (message.msgid) {
+    const multipleFiles = (message.attachments?.length ?? 0) > 1;
+    const routed = this.chatIntake && !multipleFiles && this._isAllowedUser(message.userId)
+      && !cleanText(message.text || message.content).startsWith('/') && !isIntakeStatusQuery(message.text);
+    if (message.msgid && !routed) {
       const dedup = this.store.checkAndMarkDedup(message.msgid, message.sessionKey);
       if (dedup.duplicate) {
         this._audit('bridge.duplicate_ignored', 'duplicate', {
@@ -341,9 +381,26 @@ export class BlueBotBridge {
       return { handled: true, stranger: true, prompted };
     }
 
+    if (multipleFiles) {
+      await this._reply(message, '收到多个附件，请逐份发送并注明需要处理的内容。本次附件未归档。');
+      return { handled: true, outcome: 'clarify' };
+    }
     const quick = await this._handleQuickCommand(message, text);
     if (quick.handled) return quick;
+    if (this.chatIntake) return handleRoutedTurn(this, message);
     return this._enqueueSession(message.sessionKey, () => this._runTurn(message));
+  }
+
+  async processDeferred(item) {
+    const backgroundLimit = Math.max(1, this.maxConcurrency - 1);
+    if (this.closed || !this.chatIntake || this.activeCount >= backgroundLimit || this.slotWaiters.length) return false;
+    const batchId = item?.batchId;
+    const segmentId = item?.segment?.segmentId;
+    if (!batchId || !segmentId) return false;
+    const [job] = this.chatIntake.recoverable(this.config, { batchId, segmentId, limit: 1 });
+    if (job?.batchId !== batchId || job.segment.segmentId !== segmentId) return false;
+    if (this.sessionTails.has(job.message.sessionKey) || this.activeRuns.has(job.message.sessionKey)) return 'busy_session';
+    return processDeferredSegment(this, job);
   }
 
   _isAllowedUser(userId) {
@@ -514,6 +571,12 @@ export class BlueBotBridge {
       const runs = this.activeRuns.get(message.sessionKey) ?? [];
       let count = 0;
       for (const run of [...runs]) {
+        if (run.userId && run.userId !== message.userId) continue;
+        if (run.budget) {
+          run.budget.stop('cancelled');
+          count += 1;
+          continue;
+        }
         run.cancelled = true;
         if (typeof run.agent?.cancel === 'function') {
           try {
@@ -524,10 +587,10 @@ export class BlueBotBridge {
           }
         }
       }
-      if (count === 0 && runs.length && typeof this.agentHost.cancel === 'function') {
+      if (count === 0 && runs.size && ![...runs].some((run) => run.budget) && typeof this.agentHost.cancel === 'function') {
         try {
           await this.agentHost.cancel(message.sessionKey);
-          count = runs.length;
+          count = runs.size;
         } catch {
           // Cancellation is best-effort; the run remains marked cancelled.
         }
@@ -537,7 +600,7 @@ export class BlueBotBridge {
     }
     if (lower === '/status') {
       const queued = [...this.sessionTails.values()].filter(Boolean).length;
-      const active = [...this.activeRuns.values()].reduce((sum, runs) => sum + runs.length, 0);
+      const active = [...this.activeRuns.values()].reduce((sum, runs) => sum + runs.size, 0);
       await this._reply(message, [
         '【BlueBot 状态】',
         `- 连接：${this.connectionStatus}`,
@@ -552,6 +615,10 @@ export class BlueBotBridge {
       const project = projectName
         ? this.store.resolveProject({ name: projectName })
         : message.chatId ? this.store.resolveProject({ chat_id: message.chatId }) : null;
+      if (this.chatIntake && project && !mayRouteProject(this.store, this.config, message, project.project_id)) {
+        await this._reply(message, '当前会话没有可查询的项目。');
+        return { handled: true, command: '/project info', projectId: null };
+      }
       const members = project ? this.store.listMembers(project.project_id) : [];
       const todos = project ? this.store.listTodos({ project_id: project.project_id }) : [];
       await this._reply(message, formatProjectInfo(project, members, todos));
@@ -559,6 +626,10 @@ export class BlueBotBridge {
     }
     if (lower === '/todo' || lower.startsWith('/todo ')) {
       const project = message.chatId ? this.store.resolveProject({ chat_id: message.chatId }) : null;
+      if (this.chatIntake && (!project || !mayRouteProject(this.store, this.config, message, project.project_id))) {
+        await this._reply(message, '请在要查询的项目中查看待办。');
+        return { handled: true, command: '/todo', count: 0 };
+      }
       const status = normalized.slice(5).trim();
       const todos = this.store.listTodos({
         ...(project ? { project_id: project.project_id } : {}),
@@ -569,8 +640,8 @@ export class BlueBotBridge {
     }
     if (lower === '/export') {
       const project = message.chatId ? this.store.resolveProject({ chat_id: message.chatId }) : null;
-      if (!project) {
-        await this._reply(message, '当前会话尚未绑定项目，无法导出。');
+      if (!project || (this.chatIntake && !mayRouteProject(this.store, this.config, message, project.project_id))) {
+        await this._reply(message, '当前会话没有可导出的项目。');
         return { handled: true, command: '/export', exported: false };
       }
       const root = this.projects.projectsRoot ?? this.config.projectsRoot;
@@ -605,16 +676,14 @@ export class BlueBotBridge {
   }
 
   async _withGlobalSlot(task) {
-    if (this.activeCount >= this.maxConcurrency) {
-      await new Promise((resolve) => this.slotWaiters.push(resolve));
-    }
-    this.activeCount += 1;
+    if (this.activeCount < this.maxConcurrency) this.activeCount += 1;
+    else await new Promise((resolve) => this.slotWaiters.push(resolve));
     try {
       return await task();
     } finally {
-      this.activeCount -= 1;
       const next = this.slotWaiters.shift();
       if (next) next();
+      else this.activeCount -= 1;
     }
   }
 
@@ -1016,7 +1085,10 @@ export class BlueBotBridge {
     const id = cleanText(sessionId);
     if (!id) return null;
     const turn = this.sessionTurns.get(id);
-    return turn ? { ...turn } : null;
+    if (turn) return { ...turn };
+    const scope = this.sessionScopes.get(id);
+    return scope?.mode === 'schedule' && this.patrolTurns.has(id)
+      ? { ...scope, projectId: scope.projectIds[0] } : null;
   }
 
   getLastTurnOutcome() {
@@ -1068,6 +1140,10 @@ export class BlueBotBridge {
 
   async close() {
     this.closed = true;
+    for (const runs of this.activeRuns.values()) {
+      for (const run of runs) run.budget?.stop('closed');
+    }
+    for (const scope of this.sessionScopes.values()) scope.budget?.stop('closed');
     for (const dispose of this._persistentUnsubscribers.splice(0)) {
       try { dispose(); } catch {}
     }
@@ -1356,12 +1432,12 @@ export class BlueBotBridge {
   }
 
   _scheduleFlush(controller) {
-    if (controller.streamClosed || controller.background || controller.flushTimer) return;
+    if (controller.finishing || controller.streamClosed || controller.background || controller.flushTimer) return;
     const elapsed = Number(this.now()) - controller.startedAt;
     const delay = Math.max(0, this.streamIntervalMs - (elapsed % this.streamIntervalMs));
     controller.flushTimer = setTimeout(() => {
       controller.flushTimer = null;
-      this._flush(controller, false)
+      controller.flushPending = this._flush(controller, false)
         .catch((error) => {
           this.logger?.error?.('bridge.stream_flush_failed', {
             session_key: controller.message.sessionKey,
@@ -1413,6 +1489,7 @@ export class BlueBotBridge {
     controller.finishing = true;
     this._clearStreamTimers(controller);
     let result;
+    if (controller.flushPending) await controller.flushPending;
     if (controller.background) {
       const content = String(overrideText ?? this._composeStreamText(controller) ?? '').trim() || NO_OUTPUT_TEXT;
       result = { ...(await this._sendBackgroundMessage(controller.message, content)), background: true };
@@ -1457,7 +1534,7 @@ export class BlueBotBridge {
     controller.flushTimer = null;
     controller.windowTimer = null;
   }
-  async _saveInboundAttachment(message, workspace) {
+  async _saveInboundAttachment(message, workspace, onSaved, assertActive) {
     const attachment = message.attachment;
     if (!attachment?.url || typeof this.channel.downloadAttachment !== 'function') return '';
     const heading = '\n\n[BlueBot 本轮附件]';
@@ -1467,6 +1544,8 @@ export class BlueBotBridge {
         fs.rmSync(saved.path, { force: true });
         throw new Error('附件超过 50MB 上限');
       }
+      assertActive?.();
+      onSaved?.(physicalPath(saved.path));
       this._audit('bridge.attachment_saved', 'saved', {
         session_key: message.sessionKey,
         details: { size_bytes: Number(saved.size_bytes), sha256: cleanText(saved.sha256).slice(0, 64) },
@@ -1575,14 +1654,16 @@ export class BlueBotBridge {
       // An archived Session is gated by DSH: every step is rejected and the turn
       // ends `blocked` without a model call, which used to surface as a silent
       // "处理完成。". BlueBot drives these sessions itself, so restore it first.
+      input.assertActive?.();
       await this._ensureSessionUnarchived(activeSessionId);
+      input.assertActive?.();
 
       let handle = this.sessionHandles.get(activeSessionId) ?? null;
       let agent = typeof host?.get === 'function' ? host.get(activeSessionId) : null;
       if (agent && cwdMismatch(agent)) {
         await this._disposeSessionHandle(activeSessionId);
         this.injectedContextFingerprints.delete(activeSessionId);
-        activeSessionId = await this._rotateSession(input.sessionKey);
+        activeSessionId = await this._rotateSession(input.partition ?? input.sessionKey);
         continue;
       }
 
@@ -1600,11 +1681,12 @@ export class BlueBotBridge {
           handle = null;
           agent = null;
         }
+        input.assertActive?.();
         if (agent && cwdMismatch(agent)) {
           if (typeof handle?.dispose === 'function') await handle.dispose().catch(() => undefined);
           this.sessionHandles.delete(activeSessionId);
           this.injectedContextFingerprints.delete(activeSessionId);
-          activeSessionId = await this._rotateSession(input.sessionKey);
+          activeSessionId = await this._rotateSession(input.partition ?? input.sessionKey);
           continue;
         }
       }
@@ -1614,6 +1696,7 @@ export class BlueBotBridge {
           handle = await host.create(createOptions(activeSessionId));
           agent = handle?.agent ?? handle;
         } catch (error) {
+          input.assertActive?.();
           if (error?.name !== 'SessionAlreadyExistsError') throw error;
           // The id already owns a durable log; rotating to a fresh unique id
           // keeps the turn alive instead of failing on the stale identity.
@@ -1621,11 +1704,12 @@ export class BlueBotBridge {
             session_key: input.sessionKey,
             session_id: activeSessionId,
           });
-          activeSessionId = await this._rotateSession(input.sessionKey);
+          activeSessionId = await this._rotateSession(input.partition ?? input.sessionKey);
           continue;
         }
       }
 
+      input.assertActive?.();
       if (!agent?.inbox?.append) throw new TypeError('agentHost 未提供 run/execute 或可驱动的 ctx.agents');
       try {
         this._pinSessionPolicy(agent, activeSessionId, input.sessionKey);
@@ -1666,6 +1750,11 @@ export class BlueBotBridge {
   }
 
   _buildSessionScope(input, workspace, sessionId) {
+    if (input.segment) {
+      const projectId = input.segment.projectId;
+      return { ...input.turn, sessionId, cwd: workspace.cwd, projectIds: projectId ? [projectId] : [],
+        projectRoots: [], allowedRoots: [], routed: true, budget: input.budget, attachmentPath: input.turn.attachmentPath };
+    }
     // The session key is the single source of truth for DM vs group, matching the atomic tools.
     const sessionKey = String(input.sessionKey ?? '');
     const isGroup = sessionKey.startsWith('g:');
@@ -1752,12 +1841,21 @@ export class BlueBotBridge {
       this._audit('bridge.tool_gate', 'deny', { tool_name: cleanText(exec?.name), details: { reason: 'no active session scope' } });
       return { kind: 'deny', reason: '当前会话未授权执行工具' };
     }
-    const unattended = scope.mode === 'schedule';
+    if (exec?.turn != null && scope.turnNumber != null && exec.turn !== scope.turnNumber) {
+      return { kind: 'deny', reason: '该工具调用所属的轮次已结束' };
+    }
+    try {
+      scope.assertActive?.();
+      scope.budget?.beforeTool(exec?.name, exec?.arguments, exec?.callId);
+    } catch { return { kind: 'deny', reason: '本轮执行已结束' }; }
     if (scope.patrol?.skip) {
       this._audit('bridge.tool_gate', 'deny', { tool_name: cleanText(exec?.name), details: { reason: 'patrol window already succeeded' } });
       return { kind: 'deny', reason: '本窗口巡查已完成，不再执行工具' };
     }
     const decision = classifyScopedToolCall(exec?.name, exec?.arguments, scope);
+    if (decision.kind === 'allow' && scope.attachmentPath && ['read', 'read_image', 'office_render'].includes(exec?.name)) {
+      (scope.readCalls ??= new Map()).set(exec.callId, exec.name);
+    }
     this._audit('bridge.tool_gate', decision.kind, {
       session_key: scope.sessionKey,
       tool_name: cleanText(exec?.name),
@@ -1810,6 +1908,31 @@ export class BlueBotBridge {
     }
   }
 
+  _observeScopeEvent(scope, event) {
+    if (!scope?.budget || !event) return;
+    try {
+      if (event.type === 'step/start') scope.budget.modelStep();
+      if (!['tool/result','tool/ptc-dispatch'].includes(event.type)) return;
+      const data = event.data ?? {};
+      const id = data.subCallId ?? data.message?.toolCallId ?? data.callId ?? data.toolCallId ?? data.call_id;
+      scope.budget.result(id, data.message?.content ?? data.result ?? data.content ?? data.output ?? null);
+      if (!scope.readCalls?.has(id)) return;
+      const name = scope.readCalls.get(id);
+      scope.readCalls.delete(id);
+      const result = data.message ?? data.result ?? data;
+      const content = result.content ?? result.output ?? result.text;
+      const blocks = Array.isArray(content) ? content : [];
+      const readable = name === 'read'
+        ? (typeof content === 'string' && Boolean(content.trim())) || blocks.some(b => b?.type === 'text' && Boolean(b.text?.trim()))
+        : blocks.some(b => b?.type === 'image' && b.attachment?.attachmentId &&
+          b.attachment.bytes > 0 && /^image\//u.test(b.attachment.mediaType));
+      scope.skillRun?.observeRead({ name, callId: id,
+        ok: !data.isError && !result.isError && !result.error && result.ok !== false && readable });
+    } catch (error) {
+      if (!scope.budget.reason) this.logger?.warn?.('bridge.event_invalid', {error_name: error.name});
+    }
+  }
+
   async _invokeDshAgents(input, run, onEvent, sessionConfig = null) {
     const host = this.agentHost?.agents ?? this.agentHost;
     const workspace = input.workspace ?? { cwd: this._resolveWorkspaceCwd(), title: 'BlueBot 公共区', scope: 'public' };
@@ -1824,6 +1947,7 @@ export class BlueBotBridge {
       : undefined;
 
     const acquired = await this._acquireDshAgent(host, input, cwd, agentOptions);
+    input.assertActive?.();
     const agent = acquired.agent;
     const handle = acquired.handle;
     const activeSessionId = acquired.sessionId;
@@ -1832,7 +1956,9 @@ export class BlueBotBridge {
     run.agent = agent;
     run.handle = handle;
     await this._ensureWorkspaceSession(activeSessionId, cwd, workspace.title);
+    input.assertActive?.();
     await this._applySessionModel(agent, sessionConfig, effectiveModel);
+    input.assertActive?.();
 
     const isMatchingAgent = (evAgent) => evAgent === agent || evAgent?.id === activeSessionId || evAgent?.session?.id === activeSessionId;
     const isMatchingSession = (session) => session === agent.session || session?.id === activeSessionId;
@@ -1866,6 +1992,7 @@ export class BlueBotBridge {
 
       const offSession = subscribe('session/event', (session, ev) => {
         if (!isMatchingSession(session)) return;
+        this._observeScopeEvent(this.sessionScopes.get(activeSessionId), ev);
         if (ev?.type === 'turn/end') {
           if (cleanText(ev?.data?.reason?.kind).toLowerCase() === 'blocked') blockedTurn = true;
           return;
@@ -1892,20 +2019,26 @@ export class BlueBotBridge {
     }
 
     const forward = (event) => emitEvent(event?.frame ?? event);
-    agent.on?.('agent/assistant-stream', forward);
+    const localStream = !input.segment || !eventCtx?.on;
+    if (localStream) agent.on?.('agent/assistant-stream', forward);
     const inboundMsgid = cleanText(input.frame?.body?.msgid) || null;
-    this.sessionTurns.set(activeSessionId, {
+    const activeTurn = input.turn ?? {
+      sessionKey: input.sessionKey, cwd: workspace.cwd,
       msgid: inboundMsgid,
       anchor: inboundMsgid,
       receivedAt: new Date(Number(this.now())).toISOString(),
       userId: cleanText(input.userId) || null,
-    });
-    this.sessionScopes.set(activeSessionId, this._buildSessionScope(input, workspace, activeSessionId));
+    };
+    const scope = this._buildSessionScope(input, workspace, activeSessionId);
+    this.sessionTurns.set(activeSessionId, activeTurn);
+    this.sessionScopes.set(activeSessionId, scope);
     try {
       const userMessage = this._dshUserMessage(input.message);
       if (typeof agent.followup === 'function') agent.followup(userMessage);
       else agent.inbox.append('next-turn', userMessage);
-      await agent.whenIdle?.();
+      input.skillRun?.markLoaded();
+      if (input.budget) await input.budget.wait(agent.whenIdle?.());
+      else await agent.whenIdle?.();
       run.receivedOutput = receivedOutput;
       run.blocked = blockedTurn;
       run.errored = Boolean(stepError);
@@ -1923,9 +2056,9 @@ export class BlueBotBridge {
       }
       return null;
     } finally {
-      this.sessionScopes.delete(activeSessionId);
-      this.sessionTurns.delete(activeSessionId);
-      agent.off?.('agent/assistant-stream', forward);
+      if (this.sessionScopes.get(activeSessionId) === scope) this.sessionScopes.delete(activeSessionId);
+      if (this.sessionTurns.get(activeSessionId) === activeTurn) this.sessionTurns.delete(activeSessionId);
+      if (localStream) agent.off?.('agent/assistant-stream', forward);
       for (const dispose of unsubscribers) {
         try { dispose(); } catch {}
       }

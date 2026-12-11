@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import * as projectFs from './projects.js';
+import { readReviewPage, observedCursor, isSequenceCursor, readOverview, publishOverview, restorePrevious, installImmutable } from './overview.js';
 import * as ruleHelpers from './rules.js';
 import { isInsideRoot, physicalPath } from './tool-scope.js';
 
@@ -78,6 +79,11 @@ function projectDirectory(deps, projectId) {
 }
 
 function findExistingSource(store, projectId, kind, digest) {
+  if (store.db) {
+    const row = store.db.prepare('SELECT source_id FROM sources WHERE project_id=? AND kind=? AND sha256=?')
+      .get(projectId, kind, digest);
+    return row ? store.getSource(row.source_id) : null;
+  }
   if (typeof store.listSources !== 'function') return null;
   return store.listSources(projectId, { limit: 10000 }).find((source) => (
     source.kind === kind && source.sha256 === digest
@@ -252,7 +258,7 @@ function reportClaimForAdjudication(deps, {
     projectId,
     objectKey,
     field,
-    currentValue: currentValue ?? null,
+    currentValue: currentValue ?? (current?.status === 'confirmed' ? current.value : null),
     proposedValue: value,
     sourceId: source.source_id,
     reason,
@@ -388,6 +394,13 @@ function commitMaterial(deps, input) {
   };
 }
 
+function checkObjectScope(store, projectId, objectKey) {
+  if (objectKey.startsWith('project:') && objectKey !== 'project:' + projectId)
+    throw new Error('字段对象不属于当前项目');
+  if (objectKey.startsWith('todo:') && store.getTodo(Number(objectKey.slice(5)))?.project_id !== projectId)
+    throw new Error('待办不存在或不属于当前项目');
+}
+
 function todoFieldValue(store, objectKey, field) {
   const match = /^todo:(\d+)$/u.exec(String(objectKey));
   if (!match || typeof store.getTodo !== 'function') return null;
@@ -404,6 +417,7 @@ function commitField(deps, input) {
   const objectKey = requiredString(candidate.object, 'field.object');
   const field = requiredString(candidate.field, 'field.field');
   if (!/^(?:todo:\d+|project:.+)$/u.test(objectKey)) throw new TypeError('field.object 必须是 todo:<id> 或 project:<id>');
+  checkObjectScope(deps.store, projectId, objectKey);
   if (!Array.isArray(rules.adjudicate_fields) || !rules.adjudicate_fields.includes(field)) {
     throw new TypeError('field.field 不在项目的待裁决字段内');
   }
@@ -416,7 +430,7 @@ function commitField(deps, input) {
     field,
     value: candidate.value,
     current,
-    currentValue: current ? current.value : todoFieldValue(deps.store, objectKey, field),
+    currentValue: current?.status === 'confirmed' ? current.value : todoFieldValue(deps.store, objectKey, field),
     ruleVersion,
     actor,
     reason: '字段变更需人工裁决',
@@ -455,6 +469,11 @@ export function registerSource(deps, input = {}) {
     if (!allowed) throw new Error('权限不足：来源文件不在当前会话授权范围内');
     if (!fs.existsSync(candidatePath) || !fs.statSync(candidatePath).isFile()) throw new Error('来源文件不存在或不是普通文件');
     const sourceDigest = sha256(fs.readFileSync(candidatePath));
+    if (findArtifact(deps.store, sourceDigest)) {
+      const registered = deps.store.registerSource({ projectId, kind: 'ai_report', origin, author, receivedAt,
+        factTime, versionLabel, anchor, sha256: sourceDigest, byteLength: fs.statSync(candidatePath).size, now: nowIso });
+      return { ...registered, kind: 'ai_report' };
+    }
     const duplicateFile = findExistingSource(deps.store, projectId, 'file', sourceDigest);
     if (duplicateFile) return { source: duplicateFile, duplicate: true, kind: duplicateFile.kind };
     const projectDir = projectDirectory(deps, projectId);
@@ -625,6 +644,8 @@ export function decideException(deps, input = {}) {
     return { exception: rejected.exception, applied: false, fact: null, todo: null };
   }
 
+  checkObjectScope(deps.store, exception.project_id, exception.object_key);
+  activeSource(deps.store, exception.project_id, exception.source_id);
   const latest = current
     ? deps.store.listFactEvents(exception.project_id, { factId: current.fact_id, limit: 1 })[0] ?? null
     : null;
@@ -710,14 +731,24 @@ export function reviewSnapshot(deps, input = {}) {
   const now = clock(deps, options.now);
   const generatedAt = iso(now);
   const active = deps.store.getActiveRules(projectId);
-  const cursor = options.since !== undefined && options.since !== null
-    ? iso(options.since)
-    : deps.store.getPatrolCursor(projectId, 'daily');
-  const newSources = deps.store.listSources(projectId, {
-    ...(cursor ? { since: cursor } : {}),
-    limit: DEFAULT_LIMIT,
+  const runId = optionalString(options.runId ?? options.run_id);
+  const run = runId && deps.store.db.prepare('SELECT * FROM patrol_runs WHERE run_id=? AND project_id=?').get(runId, projectId);
+  if (runId && (!run || run.status !== 'running' || (options.kind && options.kind !== run.kind))) {
+    throw new Error('巡查运行不存在或非运行中');
+  }
+  const since = run ? run.cursor_before : options.since ?? deps.store.getPatrolCursor(projectId, options.kind ?? 'daily');
+  // Preserve explicit date queries. A scheduled legacy date cursor gets a
+  // one-time chronological backfill so late arrivals cannot be lost.
+  const dateQuery = !run && since && !isSequenceCursor(since) &&
+    (options.since != null || Number.isFinite(Date.parse(since)));
+  const page = dateQuery
+    ? { cursor: iso(since), new_sources: deps.store.listSources(projectId, { since: iso(since), limit: DEFAULT_LIMIT })
+        .filter(source => source.status === 'active' && source.kind !== 'ai_report') }
+    : readReviewPage(deps.store, { projectId, runId, since, limit: DEFAULT_LIMIT });
+  const openExceptions = deps.store.listExceptions(projectId, { status: 'open', limit: DEFAULT_LIMIT }).filter(item => {
+    const source = deps.store.getSource(item.source_id);
+    return source?.status === 'active' && source.kind !== 'ai_report';
   });
-  const openExceptions = deps.store.listExceptions(projectId, { status: 'open', limit: DEFAULT_LIMIT });
   const todos = deps.store.listTodos({ project_id: projectId });
   const incompleteTodos = todos.filter((todo) => !INCOMPLETE_TODO_STATUSES.has(String(todo.status).toLowerCase()));
   const todayStart = startOfLocalDay(now);
@@ -725,7 +756,10 @@ export function reviewSnapshot(deps, input = {}) {
     const due = parseDueDate(todo.due_at);
     return due ? due.getTime() < todayStart.getTime() : false;
   });
-  const facts = deps.store.listFacts(projectId, { limit: 1000 });
+  const facts = deps.store.listFacts(projectId, { limit: 1000 }).filter(fact => {
+    const source = fact.source_id && deps.store.getSource(fact.source_id);
+    return fact.status === 'confirmed' && source?.status === 'active' && source.kind !== 'ai_report';
+  });
   const staleDays = Number(active?.rules?.stale_days ?? ruleHelpers.DEFAULT_RULES.stale_days);
   const staleCutoff = now.getTime() - staleDays * 86400000;
   const staleMaterials = facts.filter((fact) => {
@@ -756,15 +790,16 @@ export function reviewSnapshot(deps, input = {}) {
   return {
     project_id: projectId,
     rule_version: active?.version ?? null,
-    cursor,
+    ...page,
+    ...(run ? { kind: run.kind, window_key: run.window_key, cursor_before: run.cursor_before } : {}),
     generated_at: generatedAt,
-    new_sources: newSources,
+    current_overview: readOverview(deps.store, projectId, projectDirectory(deps, projectId)),
     open_exceptions: openExceptions,
     overdue_todos: overdueTodos,
     stale_materials: staleMaterials,
     stale_progress_days: staleProgressDays,
     missing_fields: missingFields,
-    recent_facts: deps.store.listFacts(projectId, { limit: 20 }),
+    recent_facts: facts.slice(0, 20),
   };
 }
 
@@ -780,34 +815,68 @@ export function saveReport(deps, input = {}) {
   const content = options.content === undefined || options.content === null ? '' : String(options.content);
   if (content.length > MAX_REPORT_CONTENT) throw new TypeError('content 不能超过 20000 字');
   const runId = optionalString(options.runId ?? options.run_id);
-  if (runId) {
-    const run = deps.store.listPatrolRuns(projectId, { limit: 1000 }).find((item) => item.run_id === runId);
-    if (!run || run.status !== 'running' || run.project_id !== projectId) throw new Error('巡查运行不存在或非运行中');
-  }
+  const store = deps.store;
   const now = clock(deps);
   const projectDir = projectDirectory(deps, projectId);
-  const reportsDir = path.join(projectDir, 'reports');
-  fs.mkdirSync(reportsDir, { recursive: true });
-  const fileName = `${kind}-${windowKey}.md`;
-  const target = path.join(reportsDir, fileName);
+  const projectTarget = (name) => projectFs.assertPathWithinRoot(projectDir, path.join(projectDir, 'reports', name + '.md'));
+  const stem = kind + '-' + windowKey;
   const finalContent = `> 数据截至：${iso(now)}\n\n${content}`;
-  fs.writeFileSync(target, finalContent, 'utf8');
   const digest = sha256(finalContent);
-  const relPath = path.relative(projectDir, target).split(path.sep).join('/');
-  deps.store.recordArtifact({ projectId, kind: 'report', sha256: digest, relPath, now });
-  const summary = { report: relPath, sha256: digest, kind, window_key: windowKey };
-  let run = null;
-  if (runId) {
-    const finished = deps.store.finishPatrolRun(runId, {
-      status: 'succeeded',
-      cursorAfter: options.cursorAfter ?? options.cursor_after,
-      summary,
-      now,
-    });
-    if (!finished || finished.updated === false) throw new Error('巡查运行不存在或非运行中');
-    run = finished;
+
+  // Initialize schemas outside the business transaction so a failed write
+  // cannot leave the connection's migration cache ahead of its schema.
+  const cursor = observedCursor(store, runId ?? '');
+  const newlyInstalled = new Map();
+  const onCreate = (file, digest) => newlyInstalled.set(file, digest);
+  const assertActive = typeof options.assertActive === 'function' ? options.assertActive : () => {};
+  assertActive();
+  store.db.exec('BEGIN IMMEDIATE');
+  try {
+    const run = runId && store.db.prepare('SELECT * FROM patrol_runs WHERE run_id=?').get(runId);
+    if (runId && (!run || run.status !== 'running' || run.project_id !== projectId ||
+        run.kind !== kind || run.window_key !== windowKey)) throw new Error('巡查运行不存在或非运行中');
+    if (run?.rule_version != null && store.getActiveRules(projectId)?.version !== run.rule_version)
+      throw new Error('本轮规则已变更，请重新读取项目后复盘');
+    // Both the pointer and successful report/cursor commit in this transaction.
+    const overview = publishOverview(store, projectId, projectDir, iso(now), onCreate);
+    assertActive();
+    let target = projectTarget(stem);
+    if (!installImmutable(target, finalContent, digest, onCreate)) {
+      // A manually edited or pre-crash report can keep its name and bytes.
+      target = projectTarget(stem + '-' + digest);
+      if (!installImmutable(target, finalContent, digest, onCreate)) throw new Error('报告文件冲突，已保留原文');
+    }
+    const relPath = path.relative(projectDir, target).split(path.sep).join('/');
+    store.recordArtifact({ projectId, kind: 'report', sha256: digest, relPath, now });
+    const summary = { report: relPath, sha256: digest, kind, window_key: windowKey, ...overview };
+    const finished = runId ? store.finishPatrolRun(runId, {
+      status: 'succeeded', cursorAfter: cursor ?? options.cursorAfter ?? options.cursor_after ?? run.cursor_before,
+      summary, now,
+    }) : null;
+    if (runId && !finished?.updated) throw new Error('巡查运行不存在或非运行中');
+    assertActive();
+    store.db.exec('COMMIT');
+    return { rel_path: relPath, sha256: digest, ...overview, run: finished };
+  } catch (error) {
+    // Cleanup while the write lock still fences competing publishers. Preserve
+    // every preexisting file and any bytes edited since our hard-link install.
+    try {
+      for (const [file, expected] of newlyInstalled) {
+        if (fs.existsSync(file) && sha256(fs.readFileSync(file)) === expected) fs.unlinkSync(file);
+      }
+    } finally { store.db.exec('ROLLBACK'); }
+    // A synchronous deadline check can revoke the scope inside this transaction.
+    // Persist that failure again after rolling back the uncommitted success.
+    if (runId && error?.code === 'BLUEBOT_TURN_STOPPED')
+      store.finishPatrolRun(runId, { status: 'failed', error: error.reason ?? 'deadline', now });
+    throw error;
   }
-  return { rel_path: relPath, sha256: digest, run };
+}
+
+export function restoreOverview(deps, { projectId, expectedRevision, actor }) {
+  requireProject(deps.store, projectId);
+  return restorePrevious(deps.store, { projectId, expectedRevision, actor, generatedAt: iso(clock(deps)),
+    projectDir: projectDirectory(deps, projectId) });
 }
 
 export default {
@@ -815,5 +884,6 @@ export default {
   commitFacts,
   decideException,
   reviewSnapshot,
+  restoreOverview,
   saveReport,
 };

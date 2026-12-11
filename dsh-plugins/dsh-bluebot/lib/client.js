@@ -32,7 +32,6 @@ window.__ModuleLoader__.load({ id: "dsh-bluebot", factory: function (require) {
     groupSessions: "\u7fa4\u804a\u4f1a\u8bdd",
     ledgers: "\u53f0\u8d26\u4e0e\u5f85\u529e",
     skills: "Skill \u7ba1\u7406",
-    approvals: "\u5ba1\u8ba1\u8bb0\u5f55",
     status: "\u8fde\u63a5\u72b6\u6001",
     reconnect: "\u91cd\u65b0\u8fde\u63a5",
     disconnect: "\u65ad\u5f00\u8fde\u63a5",
@@ -106,7 +105,6 @@ window.__ModuleLoader__.load({ id: "dsh-bluebot", factory: function (require) {
     skillName: "Skill \u540d\u79f0",
     skillContent: "SKILL.md \u5185\u5bb9",
     testChat: "\u53bb\u5bf9\u8bdd\u6846\u6d4b\u8bd5",
-    approvals: "\u5f85\u5ba1\u6279",
     history: "\u5ba1\u6279\u5386\u53f2",
     audit: "\u5ba1\u8ba1\u8bb0\u5f55",
     approve: "\u6279\u51c6",
@@ -676,6 +674,8 @@ window.__ModuleLoader__.load({ id: "dsh-bluebot", factory: function (require) {
             h(Button, { small: true, kind: "primary", onClick: addMember }, "+ " + T.add)
           )
         ) : null,
+        selectedId ? h(ProjectOverviewBlock, { key: selectedId + "-overview", projectId: selectedId }) : null,
+        selectedId ? h(ProjectIntakeBlock, { key: selectedId + "-intake", projectId: selectedId }) : null,
         selectedId ? h(ProjectLedgerBlock, { projectId: selectedId }) : null,
         selectedId ? h(ProjectTodosBlock, { projectId: selectedId }) : null,
         selectedId ? h(ProjectRulesBlock, { projectId: selectedId }) : null,
@@ -828,6 +828,152 @@ window.__ModuleLoader__.load({ id: "dsh-bluebot", factory: function (require) {
     stale_days: 7,
     patrol: { daily: "17:30", weekly: "FRI 18:00", timezone: "Asia/Shanghai" }
   };
+
+  // A project switch unmounts these keyed panels. Ignore a late response from
+  // the previous project and never overlap polling requests.
+  function useConsoleRead(url, intervalMs) {
+    var result = useState(null), setData = result[1];
+    var failure = useState(""), setError = failure[1];
+    var reload = useState(0), setReload = reload[1];
+    useEffect(function () {
+      var alive = true, pending = false;
+      function load() {
+        if (pending) return;
+        pending = true;
+        api(url).then(function (payload) {
+          if (alive) { setData({ url: url, value: payload }); setError(null); }
+        }).catch(function (err) {
+          if (alive) setError({ url: url, message: err.message });
+        }).finally(function () { pending = false; });
+      }
+      load();
+      var timer = intervalMs ? window.setInterval(function () { if (!document.hidden) load(); }, intervalMs) : null;
+      return function () { alive = false; if (timer !== null) window.clearInterval(timer); };
+    }, [url, intervalMs, reload[0]]);
+    return {
+      data: result[0] && result[0].url === url ? result[0].value : null,
+      error: failure[0] && failure[0].url === url ? failure[0].message : "",
+      refresh: function () { setReload(function (n) { return n + 1; }); }
+    };
+  }
+
+  function SourceEvidence(props) {
+    var state = useConsoleRead("/projects/" + encodeURIComponent(props.projectId) + "/sources/" + encodeURIComponent(props.sourceId), 0);
+    if (state.error) return h(Notice, { text: state.error, error: true });
+    if (!state.data) return h(Loading);
+    var source = state.data.source;
+    return h("div", { style: S.card },
+      h("div", { style: S.itemTitle }, "\u6765\u6e90 " + source.id),
+      h("div", { style: S.muted }, [source.kind, source.anchor, formatTime(source.receivedAt)].filter(Boolean).join(" \xb7 ")),
+      source.status === "revoked" ? h(Notice, { text: "\u6765\u6e90\u5df2\u64a4\u9500", error: true }) : null,
+      source.excerpt ? h("blockquote", { style: { margin: "6px 0", whiteSpace: "pre-wrap", overflowWrap: "anywhere" } }, source.excerpt) : null
+    );
+  }
+
+  function ProjectOverviewBlock(props) {
+    var projectId = props.projectId;
+    var state = useConsoleRead("/projects/" + encodeURIComponent(projectId) + "/overview", 30000);
+    var selection = useState(null), setSource = selection[1];
+    var restoreState = useState({ busy: false, text: "", error: false });
+    var restore = restoreState[0], setRestore = restoreState[1];
+    var view = state.data && state.data.current_overview;
+    var labels = { progress: "\u8fdb\u5ea6", materials: "\u5f53\u524d\u8d44\u6599", feedback: "\u53cd\u9988", commitments: "\u5df2\u786e\u8ba4\u627f\u8bfa", todos: "\u5f85\u529e", pending: "\u5f85\u88c1\u51b3" };
+    function restorePrevious() {
+      if (!view || !view.previous_revision || view.manual_conflict || restore.busy) return;
+      if (!window.confirm("\u5c06\u7b2c " + view.previous_revision + " \u7248\u6982\u89c8\u6062\u590d\u4e3a\u65b0\u4fee\u8ba2\uff1f\u4e0b\u6b21\u81ea\u52a8\u53d1\u5e03\u65f6\u4f1a\u91cd\u65b0\u6838\u5bf9\u6700\u65b0\u4e8b\u5b9e\u3002")) return;
+      setRestore({ busy: true, text: "", error: false });
+      api("/projects/" + encodeURIComponent(projectId) + "/overview/restore", {
+        method: "POST", body: { expectedRevision: view.revision }
+      }).then(function (data) {
+        setSource(null);
+        setRestore({ busy: false, error: false, text: "\u5df2\u4ece\u7b2c " + data.restored.restored_from + " \u7248\u6062\u590d\uff0c\u73b0\u4e3a\u7b2c " + data.restored.overview_revision + " \u7248\u3002" });
+      }).catch(function (err) {
+        setRestore({ busy: false, text: err.message, error: true });
+      }).finally(state.refresh);
+    }
+    function evidence(item) {
+      if (!item) return null;
+      return (item.evidence || [item]).filter(function (ref) { return ref.source_id; }).map(function (ref, index) {
+        return h(Button, { key: ref.source_id + ":" + index, small: true, onClick: function () { setSource(ref.source_id); } },
+          ref.anchor || "\u67e5\u770b\u6765\u6e90");
+      });
+    }
+    function patrolHistory(runs) {
+      var statuses = { running: "\u8fd0\u884c\u4e2d", succeeded: "\u5df2\u5b8c\u6210", failed: "\u5931\u8d25", partial: "\u90e8\u5206\u5b8c\u6210" };
+      return h("details", null, h("summary", { style: { cursor: "pointer" } }, "\u6700\u8fd1\u5de1\u67e5 (" + runs.length + ")"),
+        runs.length ? runs.map(function (run) {
+          return h("div", { key: run.id, style: S.item },
+            h("div", null, h("strong", null, (run.kind === "weekly" ? "\u5468\u590d\u76d8" : "\u65e5\u5de1\u67e5") + " \xb7 " + run.window),
+              h("div", { style: S.muted }, (statuses[run.status] || run.status) + (run.revision ? " \xb7 \u6982\u89c8\u7b2c " + run.revision + " \u7248" : ""))),
+            h("time", { style: S.muted }, formatTime(run.finishedAt || run.startedAt)));
+        }) : h("div", { style: S.muted }, "\u6682\u65e0\u5de1\u67e5\u8bb0\u5f55\u3002"));
+    }
+    function section(name) {
+      var rows = view.sections[name] || [];
+      if (!rows.length) return null;
+      return h("details", { key: name },
+        h("summary", { style: { cursor: "pointer" } }, labels[name] + " (" + rows.length + ")"),
+        rows.map(function (row) {
+          return h("div", { key: row.key, style: S.item }, h("span", null, row.text), evidence(row));
+        })
+      );
+    }
+    function changes() {
+      if (!view.previous_revision) return null;
+      var kinds = { added: "\u65b0\u589e", updated: "\u66f4\u65b0", removed: "\u79fb\u9664" };
+      return h("details", null, h("summary", { style: { cursor: "pointer" } }, "\u4e0e\u7b2c " + view.previous_revision + " \u7248\u6bd4\u8f83"),
+        h(Button, { small: true, disabled: restore.busy || view.manual_conflict, onClick: restorePrevious }, "\u6062\u590d\u4e0a\u4e00\u7248"),
+        Object.keys(kinds).map(function (kind) {
+          return (view.changes[kind] || []).map(function (row) {
+            var before = row.before, after = row.after;
+            return h("div", { key: kind + row.section + row.key, style: S.item },
+              h("div", null, h("strong", null, kinds[kind] + " \xb7 " + labels[row.section]),
+                before ? h("div", { style: S.muted }, "\u539f\uff1a" + before.text, " ", evidence(before)) : null,
+                after ? h("div", null, "\u73b0\uff1a" + after.text, " ", evidence(after)) : null)
+            );
+          });
+        })
+      );
+    }
+    return h("div", { style: S.card },
+      h("div", { style: merge(S.row, { justifyContent: "space-between" }) },
+        h("h3", { style: S.panelTitle }, "\u5f53\u524d\u6982\u89c8"), h(Button, { small: true, onClick: state.refresh }, T.refresh)),
+      h(Notice, { text: state.error, error: true }),
+      h(Notice, { text: restore.text, error: restore.error }),
+      !state.data && !state.error ? h(Loading) : null,
+      state.data && !view ? h("div", { style: S.muted }, "\u672c\u9879\u76ee\u5c1a\u65e0\u5df2\u53d1\u5e03\u7684\u6982\u89c8\u3002") : null,
+      view ? h("div", null,
+        h("div", { style: S.muted }, "\u7b2c " + view.revision + " \u7248 \xb7 " + formatTime(view.generated_at)),
+        view.restored_from ? h("div", { style: S.muted }, "\u6062\u590d\u81ea\u7b2c " + view.restored_from + " \u7248") : null,
+        view.manual_conflict ? h(Notice, { text: "\u68c0\u6d4b\u5230\u4eba\u5de5\u4fee\u6539\uff0c\u5df2\u4fdd\u7559\u539f\u6587\uff0c\u8bf7\u6838\u5bf9\u3002", error: true }) : null,
+        Object.keys(labels).map(section), changes()
+      ) : null,
+      state.data ? patrolHistory(state.data.recent_runs || []) : null,
+      selection[0] ? h(SourceEvidence, { key: selection[0], projectId: projectId, sourceId: selection[0] }) : null
+    );
+  }
+
+  function ProjectIntakeBlock(props) {
+    var state = useConsoleRead("/projects/" + encodeURIComponent(props.projectId) + "/intake", 30000);
+    var intents = { record: "\u5f52\u6863", query: "\u67e5\u8be2", feedback: "\u53cd\u9988", todo: "\u5f85\u529e", notify: "\u901a\u77e5", office: "\u8d44\u6599\u6458\u5f55", patrol: "\u590d\u76d8", summary: "\u6574\u7406\u6458\u8981" };
+    var statuses = { pending: "\u7b49\u5f85\u5904\u7406", running: "\u5904\u7406\u4e2d", completed: "\u5df2\u5904\u7406", needs_check: "\u5f85\u6838\u5b9e",
+      failed: "\u5904\u7406\u5931\u8d25", blocked: "\u5df2\u963b\u6b62", cancelled: "\u5df2\u53d6\u6d88", clarify: "\u5f85\u6f84\u6e05", resolved: "\u5df2\u6f84\u6e05" };
+    var rows = state.data ? state.data.items : [];
+    return h("div", { style: S.card },
+      h("div", { style: merge(S.row, { justifyContent: "space-between" }) },
+        h("h3", { style: S.panelTitle }, "\u6700\u8fd1\u6536\u4ef6"), h(Button, { small: true, onClick: state.refresh }, T.refresh)),
+      h(Notice, { text: state.error, error: true }),
+      !state.data && !state.error ? h(Loading) : null,
+      state.data && !rows.length ? h("div", { style: S.muted }, "\u6ca1\u6709\u5f52\u5c5e\u672c\u9879\u76ee\u7684\u6536\u4ef6\u3002") : null,
+      rows.map(function (item) {
+        return h("div", { key: item.batchId + "/" + item.segmentId, style: S.item },
+          h("div", null, h("div", { style: S.itemTitle }, (intents[item.intent] || item.intent) + " \xb7 " + (statuses[item.status] || item.status)),
+            h("div", { style: S.muted }, item.batchId + " / " + item.segmentId)),
+          h("time", { style: S.muted }, formatTime(item.updatedAt))
+        );
+      })
+    );
+  }
 
   function ProjectRulesBlock(props) {
     var projectId = props.projectId;
@@ -1126,24 +1272,22 @@ window.__ModuleLoader__.load({ id: "dsh-bluebot", factory: function (require) {
   }
 
   function AuditPanel() {
-    var s1 = useState([]); var audit = s1[0]; var setAudit = s1[1];
-    var s2 = useState(null); var status = s2[0]; var setStatus = s2[1];
-    var s3 = useState(null); var error = s3[0]; var setError = s3[1];
-
-    function load() {
-      Promise.all([api("/audit?limit=100"), api("/status")]).then(function (values) {
-        setAudit(values[0].audit || []); setStatus(values[1]);
-      }).catch(function (err) { setError(err.message); });
+    var traceSelection = useState(""), filterTrace = traceSelection[1];
+    var trace = traceSelection[0];
+    var entries = useConsoleRead("/audit?limit=100" + (trace ? "&trace=" + encodeURIComponent(trace) : ""), 5000);
+    var health = useConsoleRead("/status", 5000);
+    var audit = entries.data ? entries.data.audit : [];
+    var status = health.data;
+    function diagnostics(row) {
+      var details = row.details || {};
+      var fields = [details.skill, details.mode, details.scope, details.segment_id, details.tool || row.tool_name,
+        details.call_id, details.body_sha256, details.reason, details.code];
+      if (typeof details.ok === "boolean") fields.push(details.ok ? "\u6210\u529f" : "\u5931\u8d25");
+      if (Array.isArray(details.outcomes)) fields.push(details.outcomes.filter(function (value) { return typeof value === "string"; }).join(", "));
+      return fields.filter(function (value) { return typeof value === "string" && value; }).join(" \xb7 ");
     }
-
-    useEffect(function () {
-      load();
-      var timer = window.setInterval(load, 5000);
-      return function () { window.clearInterval(timer); };
-    }, []);
-
     return h("div", null,
-      h(Notice, { text: error, error: true }),
+      h(Notice, { text: entries.error || health.error, error: true }),
       h("div", { style: S.card },
         h("div", { style: merge(S.row, { justifyContent: "space-between" }) },
           h("h3", { style: { margin: 0 } }, T.audit),
@@ -1152,13 +1296,19 @@ window.__ModuleLoader__.load({ id: "dsh-bluebot", factory: function (require) {
         h("div", { style: merge(S.muted, { margin: "8px 0" }) }, T.noApprovals)
       ),
       h("div", { style: S.card },
-        h("h3", { style: { marginTop: 0 } }, T.audit),
+        h("div", { style: merge(S.row, { justifyContent: "space-between" }) },
+          h("h3", { style: S.panelTitle }, trace ? "\u8bf7\u6c42 " + trace : T.audit),
+          trace ? h(Button, { small: true, onClick: function () { filterTrace(""); } }, "\u5168\u90e8\u8bb0\u5f55") : null,
+          h(Button, { small: true, onClick: entries.refresh }, T.refresh)
+        ),
         audit.length ? h("table", { style: S.table },
           h("thead", null, h("tr", null, h("th", { style: S.th }, T.time), h("th", { style: S.th }, T.event), h("th", { style: S.th }, T.actor), h("th", { style: S.th }, T.decision))),
           h("tbody", null, audit.map(function (row) {
             return h("tr", { key: row.id },
               h("td", { style: S.td }, formatTime(row.ts)),
-              h("td", { style: S.td }, row.event || "-"),
+              h("td", { style: S.td }, row.event || "-",
+                h("div", { style: S.muted }, diagnostics(row)),
+                !trace && row.trace_id ? h(Button, { small: true, onClick: function () { filterTrace(row.trace_id); } }, row.trace_id) : null),
               h("td", { style: S.td }, row.actor || "-"),
               h("td", { style: S.td }, row.decision || "-")
             );
@@ -1187,7 +1337,7 @@ window.__ModuleLoader__.load({ id: "dsh-bluebot", factory: function (require) {
       { id: "dm-sessions", label: T.dmSessions },
       { id: "users", label: T.users },
       { id: "skills", label: T.skills },
-      { id: "approvals", label: T.approvals }
+      { id: "approvals", label: T.audit }
     ];
     var ok = !!(status && (status.connected || status.status === "connected"));
     return h("div", { style: S.page, className: "bb-shell" },

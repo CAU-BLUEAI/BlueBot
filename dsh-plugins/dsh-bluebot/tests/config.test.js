@@ -53,10 +53,11 @@ test('config: legacy ~/.dsh paths are rejected', () => {
   );
 });
 
-test('config: accepts a local interface IPv4 for LAN binding', () => {
-  const lan = Object.values(os.networkInterfaces()).flat()
-    .find((entry) => entry && (entry.family === 'IPv4' || entry.family === 4) && !entry.internal)?.address;
-  if (!lan) return;
+test('config: accepts a local interface IPv4 for LAN binding', (t) => {
+  const lan = '192.0.2.14';
+  t.mock.method(os, 'networkInterfaces', () => ({
+    fixture: [{ address: lan, family: 'IPv4', internal: false }],
+  }));
   assert.equal(normalizeConfig({ host: lan }, { baseDir, env: {} }).host, lan);
 });
 
@@ -95,4 +96,31 @@ test('config: safe display never contains secrets and reports configured flags',
 test('config: apiKeyEnv alone is not treated as a configured plaintext key', () => {
   const safe = sanitizeConfigForDisplay({ model: { apiKeyEnv: 'DSH_KEY' } });
   assert.equal(safe.modelApiKeyConfigured, false);
+});
+test('runtime budget and rollback settings normalize environment and JSON overrides', () => {
+  const env = { BLUEBOT_AUTOMATION_ENABLED: 'false', BLUEBOT_TURN_BUDGET_MS: '12000', BLUEBOT_TURN_IDLE_MS: '4000' };
+  const cfg = loadConfig({ turnBudgetMs: 9000 }, { baseDir, env });
+  assert.equal(cfg.automationEnabled, false);
+  assert.equal(cfg.turnBudgetMs, 9000);
+  assert.equal(cfg.turnIdleMs, 4000);
+  assert.equal(normalizeConfig({}).automationEnabled, true);
+  assert.throws(() => loadConfig({ turnIdleMs: -1 }, { baseDir, env: {} }), ConfigError);
+});
+
+test('a missing explicit isolation root cannot fall back to the working installation', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { mkdtempSync, rmSync } = await import('node:fs');
+  const root = mkdtempSync(path.join(os.tmpdir(), 'bluebot-root-test-'));
+  try {
+    const entry = new URL('../lib/index.js', import.meta.url).href;
+    const proc = spawnSync(process.execPath, ['--input-type=module', '-e', 'await import(process.argv[1])', entry], {
+      cwd: root,
+      env: {...process.env, BLUEBOT_REPO_ROOT: path.join(root, 'missing')},
+      encoding: 'utf8',
+    });
+    assert.notEqual(proc.status, 0);
+    assert.match(proc.stderr, /BLUEBOT_REPO_ROOT 必须指向一个已存在的工程目录/u);
+  } finally {
+    rmSync(root, {recursive: true, force: true});
+  }
 });

@@ -39,6 +39,9 @@ function realpath(target) {
 /** Absolute physical path of a candidate, resolving the nearest existing ancestor. */
 export function physicalPath(candidate, cwd = process.cwd()) {
   const value = String(candidate ?? '');
+  if (process.platform !== 'win32' && (/^[a-z]:/iu.test(value) || value.startsWith('\\') || value.startsWith('//'))) {
+    throw new Error('当前平台无法验证此路径');
+  }
   let current = path.isAbsolute(value) ? path.resolve(value) : path.resolve(String(cwd ?? process.cwd()), value);
   const tail = [];
   while (!fs.existsSync(current)) {
@@ -110,6 +113,28 @@ export function classifyScopedToolCall(toolName, args, scope) {
   const name = String(toolName ?? '').trim();
   const input = args && typeof args === 'object' && !Array.isArray(args) ? args : {};
   const unattended = scope?.mode === 'schedule';
+  if (scope?.routed || unattended) {
+    // DSH's PTC executor sends every SDK dispatch through this gate again.
+    if (name === 'run_code') return { kind: 'allow' };
+    if (name.startsWith('bluebot_')) return scope.route === 'general' ? DENY_SCOPE : { kind: 'allow' };
+    if (scope.routed) {
+      if (name === 'skill' && scope.attachmentPath && Object.keys(input).length === 1) {
+        const ext = path.extname(scope.attachmentPath).slice(1).toLowerCase();
+        const native = {doc: 'office-docx', docx: 'office-docx', xls: 'office-xlsx', xlsx: 'office-xlsx',
+          ppt: 'office-pptx', pptx: 'office-pptx', odt: 'office-docx', ods: 'office-xlsx', odp: 'office-pptx', pdf: 'office'}[ext];
+        return native && (input.name === 'office' || input.name === native) ? { kind: 'allow' } : DENY_SCOPE;
+      }
+      if (name === 'office_render' && Object.keys(input).some(k => !['input','pages','sheet','range','dpi'].includes(k))) return DENY_SCOPE;
+      const file = name === 'office_render' ? input.input : input.file_path;
+      if (!scope.attachmentPath || !['read', 'read_image', 'office_render'].includes(name) || typeof file !== 'string') return DENY_SCOPE;
+      if (name === 'read' && !/\.(?:txt|md|csv|tsv|log|json|xml|yaml|yml|srt|vtt)$/iu.test(file)) return DENY_SCOPE;
+      try {
+        return normalize(physicalPath(file, scope.cwd)) === normalize(scope.attachmentPath)
+          ? { kind: 'allow' } : DENY_SCOPE;
+      } catch { return DENY_SCOPE; }
+    }
+    if (!READ_TOOLS.has(name)) return DENY_UNATTENDED_WRITE;
+  }
   if (name.startsWith('bluebot_')) return { kind: 'allow' };
   // No-approval mode: run_code, shell and delete do not enter an admin flow.
   // File path containment below still applies to file tools.
@@ -129,7 +154,6 @@ export function classifyScopedToolCall(toolName, args, scope) {
     paths = pickPaths(input, ['path']);
   } else if (name === PATCH_TOOL) {
     const patch = parsePatch(input.input);
-    if (patch.deletes) return { kind: 'allow' };
     reading = false;
     paths = patch.paths;
   } else return { kind: 'allow' };

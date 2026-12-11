@@ -151,6 +151,7 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 );
 CREATE INDEX IF NOT EXISTS idx_audit_logs_ts ON audit_logs(ts);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_event ON audit_logs(event);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_trace ON audit_logs(trace_id, id);
 
 CREATE TABLE IF NOT EXISTS metrics (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -2037,6 +2038,19 @@ export class BlueBotStore {
       ...row,
       details: parseJson(row.details_json, {}),
     }));
+  }
+
+  listAuditPage({ event, sessionKey, level, tool, traceId, limit, offset }) {
+    const columns = { event, session_key: sessionKey, level, tool_name: tool, trace_id: traceId };
+    const filters = Object.entries(columns).filter(([, value]) => Boolean(value));
+    const where = filters.length ? ' WHERE ' + filters.map(([column]) => column + ' = ?').join(' AND ') : '';
+    const values = filters.map(([, value]) => value);
+    const total = this.db.prepare('SELECT COUNT(*) AS n FROM audit_logs' + where).get(...values).n;
+    const page = this.db.prepare('SELECT * FROM audit_logs' + where + ' ORDER BY id DESC LIMIT ? OFFSET ?').all(...values, limit, offset);
+    return {
+      total,
+      rows: page.map(({ details_json, ...row }) => ({ ...row, details: parseJson(details_json, {}) })),
+    };
   }
 
   recordMetric(metric = {}) {

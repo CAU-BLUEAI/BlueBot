@@ -1,7 +1,7 @@
 {
   "name": "dsh-bluebot",
-  "version": "0.1.23",
-  "description": "BlueBot DSH plugin: WeCom channel bridge, project ledger, approvals, and management panels.",
+  "version": "0.2.0",
+  "description": "BlueBot DSH plugin: WeCom channel bridge, scoped project records, bounded turns, scheduled review, and console.",
   "private": true,
   "type": "module",
   "main": "./lib/index.js",
